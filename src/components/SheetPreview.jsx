@@ -69,6 +69,7 @@ export default function SheetPreview({
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
   zoom, moveMode, selected, onSelect, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [] } = page
   const th = THEMES[meta.theme] || THEMES.forest
@@ -218,7 +219,7 @@ export default function SheetPreview({
 
   const enrichedCtx = {
     ...ctx,
-    show: ctx.show || !!page.forceAnswer,
+    show: !!ctx.show,
     lineArt,
     lineStyle: meta.lineStyle || 'dotted',
     zoom,
@@ -234,7 +235,7 @@ export default function SheetPreview({
   const exerciseNos = blocks.map((b) => (isEvalBlock(b.type) ? null : ++exCounter))
 
   return (
-    <div className="page-wrapper mb-8 flex flex-col items-center">
+    <div className={`page-wrapper mb-8 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>
       {/* Thanh điều khiển trang kiểu Canva (ẩn khi in) */}
       <div
         className={`no-print mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs shadow-xs ${isActive ? 'border-amber-400 bg-white' : 'border-slate-300 bg-slate-100/90'}`}
@@ -244,7 +245,11 @@ export default function SheetPreview({
         <div className="flex items-center gap-2 font-extrabold text-slate-700">
           <span className="rounded-md bg-slate-800 px-2 py-0.5 text-white">Trang {pageIndex + 1}/{totalPages}</span>
           <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="text-slate-800" />
-          {page.forceAnswer && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">Trang Đáp án GV</span>}
+          {(page.forceAnswer || page.isAnswerSheet) && (
+            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
+              Trang Đáp án GV · Tự động đồng bộ
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1.5">
           {/* Bộ chuyển đổi hướng giấy A4 [Dọc | Ngang] trực quan */}
@@ -336,14 +341,19 @@ export default function SheetPreview({
                 src={borderCornerImg}
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none absolute z-15 h-8 w-8 rounded-full bg-white p-0.5"
-                style={{ ...pos, filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }}
+                className="pointer-events-none absolute z-15 h-8 w-8 border-0 bg-transparent p-0 shadow-none"
+                style={{
+                  ...pos,
+                  filter: photocopy
+                    ? 'grayscale(1) contrast(1.8) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9))'
+                    : 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
+                }}
               />
             ))}
 
             {meta.showDeco && CORNERS.map((pos, i) => (
               <span key={i} className="deco" style={pos}>
-                <IconSlot name={safeDeco[i]} onChange={(v) => setDeco(i, v)} size="2.4em" />
+                <IconSlot name={safeDeco[i]} onChange={(v) => setDeco(i, v)} size="2.4em" lineArt={lineArt} />
               </span>
             ))}
 

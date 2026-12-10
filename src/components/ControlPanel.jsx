@@ -67,10 +67,24 @@ function ThemeThumb({ id, active, onClick }) {
 
 export default function ControlPanel({
   sheet, setMeta, setOrientation, selectLesson, onAdd, onAddCanvas, tpl, globalLines,
+  drawerOpen = true, drawerWidth = 320, isResizing = false, onToggleDrawer, onOpenDrawer,
 }) {
   const [rawTab, setRawTab] = useState('sgk')
   const tab = VALID_TAB_IDS.has(rawTab) ? rawTab : 'sgk'
-  const setTab = (id) => setRawTab(VALID_TAB_IDS.has(id) ? id : 'sgk')
+  const setTab = (id) => {
+    const next = VALID_TAB_IDS.has(id) ? id : 'sgk'
+    setRawTab(next)
+    if (!drawerOpen) onOpenDrawer?.()
+  }
+  const handleRailClick = (id) => {
+    const next = VALID_TAB_IDS.has(id) ? id : 'sgk'
+    if (drawerOpen && tab === next) {
+      onToggleDrawer?.()
+      return
+    }
+    setRawTab(next)
+    if (!drawerOpen) onOpenDrawer?.()
+  }
   const [name, setName] = useState('')
   const [tplSearch, setTplSearch] = useState('')
   const bgFileRef = useRef(null)
@@ -93,17 +107,22 @@ export default function ControlPanel({
 
   return (
     <div className="flex h-full">
-      {/* Thanh Icon dọc kiểu Canva */}
-      <nav aria-label="Danh mục công cụ" className="flex w-[74px] flex-none flex-col items-center gap-1 border-r border-slate-200 bg-slate-900 py-3 text-slate-300">
+      {/* Thanh Icon dọc màu tối kiểu Canva — luôn hiển thị cố định */}
+      <nav aria-label="Danh mục công cụ" className="z-20 flex w-[74px] flex-none flex-col items-center gap-1 border-r border-slate-800 bg-slate-900 py-3 text-slate-300">
         {TABS.map(({ id, label: lb, icon: I }) => {
           const on = tab === id
           return (
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              title={drawerOpen && on ? `${lb} (bấm lại để thu gọn)` : lb}
+              onClick={() => handleRailClick(id)}
               className={`flex w-[62px] cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition-colors ${
-                on ? 'bg-amber-500 text-white shadow' : id === 'ai' ? 'text-violet-300 hover:bg-slate-800 hover:text-white' : 'hover:bg-slate-800 hover:text-white'
+                on && drawerOpen
+                  ? 'bg-amber-500 text-white shadow'
+                  : on && !drawerOpen
+                    ? 'bg-slate-800 text-amber-400 hover:bg-slate-700 hover:text-amber-300'
+                    : 'hover:bg-slate-800 hover:text-white'
               }`}
             >
               <I size={19} />
@@ -113,8 +132,13 @@ export default function ControlPanel({
         })}
       </nav>
 
-      {/* Nội dung Tab */}
-      <div className="min-w-0 flex-1 overflow-y-auto bg-slate-50 p-3.5">
+      {/* Nội dung Tab có thể thu gọn & kéo giãn mượt mà */}
+      <div
+        aria-hidden={!drawerOpen}
+        style={{ width: drawerOpen ? `${drawerWidth}px` : '0px' }}
+        className={`min-w-0 flex-none overflow-hidden bg-slate-50 ${isResizing ? '' : 'transition-[width] duration-200 ease-out'}`}
+      >
+        <div style={{ width: `${drawerWidth}px` }} className="thin-scroll h-full overflow-y-auto p-3.5">
         {tab === 'sgk' && (
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center gap-2.5">
@@ -638,6 +662,7 @@ export default function ControlPanel({
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   )

@@ -3,7 +3,7 @@ import { Icon, ICON_NAMES, ICON_LABELS } from './icons'
 import { ImageOff } from 'lucide-react'
 
 // Nhấp vào hình để đổi sang hình khác trong thư viện SVG hoặc ẩn đi.
-export default function IconSlot({ name, onChange, size = '2.4em', ghost = true, className = '' }) {
+export default function IconSlot({ name, onChange, size = '2.4em', ghost = true, className = '', lineArt = false }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function IconSlot({ name, onChange, size = '2.4em', ghost = true,
         className={`icon-slot ${name ? '' : 'no-print icon-ghost'}`}
         style={{ width: size, height: size }}
       >
-        {name ? <Icon name={name} size="100%" /> : <span className="text-[10px] leading-none text-slate-400">+ hình</span>}
+        {name ? <Icon name={name} size="100%" lineArt={lineArt} /> : <span className="text-[10px] leading-none text-slate-400">+ hình</span>}
       </button>
       {open && (
         <div className="no-print absolute left-0 top-full z-50 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" style={{ fontSize: '14px' }}>

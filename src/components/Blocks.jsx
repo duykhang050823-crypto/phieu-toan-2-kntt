@@ -262,7 +262,22 @@ function MatchBlock({ b, upd }) {
         ))}
       </div>
       <svg className="pointer-events-none" style={{ width: '20%', height: '100%' }} viewBox={`0 0 100 ${n}`} preserveAspectRatio="none" aria-hidden="true">
-        {show && map.map((j, i) => <line key={i} x1="0" y1={i + 0.5} x2="100" y2={j + 0.5} stroke="#e11d48" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />)}
+        {show && map.map((rawJ, i) => {
+          const j = Math.max(0, Math.min(n - 1, Number(rawJ) || 0))
+          return (
+            <line
+              key={i}
+              x1="0"
+              y1={i + 0.5}
+              x2="100"
+              y2={j + 0.5}
+              stroke="#e11d48"
+              strokeWidth="3"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+            />
+          )
+        })}
       </svg>
       <div style={{ width: '40%' }}>
         {(b.right || []).map((o, i) => (
@@ -327,8 +342,8 @@ function WordBlock({ b, upd }) {
   const ans = b.finalAnswer ?? (legacySol.length >= 3 ? legacySol[2] : legacySol[1] || '')
   const totalLines = Math.max(3, b.lines || 4)
 
-  // Chế độ hiển thị Bài giải: nếu bật Đáp án GV toàn cục thì luôn hiện đáp án; ngược lại theo chế độ riêng của khối
-  const activeMode = show ? 'answer' : (b.displayMode || 'blank')
+  // Chế độ hiển thị Bài giải: đồng bộ 100% theo nút Đáp án GV trên Topbar (khi tắt Đáp án GV luôn ẩn đáp án đỏ trên mọi trang)
+  const activeMode = show ? 'answer' : (b.displayMode === 'hint' ? 'hint' : 'blank')
   const lineCls = lineStyle === 'oly4' ? 'dline dline-oly4' : 'dline'
 
   return (

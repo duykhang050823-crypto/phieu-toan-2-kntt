@@ -99,7 +99,7 @@ export function ThemeCatalogPicker({ activeThemeId, onSelectTheme }) {
       </div>
 
       {/* Thanh thẻ lọc danh mục cuộn ngang */}
-      <div className="mb-2.5 flex gap-1 overflow-x-auto pb-1">
+      <div className="thin-scroll mb-2.5 flex gap-1 overflow-x-auto pb-1">
         {THEME_CATEGORIES.map((c) => {
           const on = cat === c.id
           return (
@@ -120,7 +120,7 @@ export function ThemeCatalogPicker({ activeThemeId, onSelectTheme }) {
       </div>
 
       {/* Danh sách cuộn mượt có phân trang */}
-      <div className="max-h-80 overflow-y-auto pr-1">
+      <div className="thin-scroll max-h-80 overflow-y-auto pr-1">
         {visible.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs font-semibold text-slate-500">
             Không tìm thấy phong cách phù hợp với “{query}”.
@@ -287,7 +287,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             </button>
           </div>
 
-          <div className="mb-2 flex gap-1 overflow-x-auto pb-1">
+          <div className="thin-scroll mb-2 flex gap-1 overflow-x-auto pb-1">
             {PATTERN_CATEGORIES.map((c) => {
               const on = patCat === c.id
               return (
@@ -307,7 +307,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             })}
           </div>
 
-          <div className="max-h-72 overflow-y-auto pr-1">
+          <div className="thin-scroll max-h-72 overflow-y-auto pr-1">
             {visPatterns.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 py-5 text-center text-xs font-semibold text-slate-500">
                 Không có họa tiết khớp “{patQuery}”.
@@ -383,7 +383,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             </button>
           </div>
 
-          <div className="mb-2 flex gap-1 overflow-x-auto pb-1">
+          <div className="thin-scroll mb-2 flex gap-1 overflow-x-auto pb-1">
             {BORDER_CATEGORIES.map((c) => {
               const on = borCat === c.id
               return (
@@ -403,7 +403,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             })}
           </div>
 
-          <div className="max-h-72 overflow-y-auto pr-1">
+          <div className="thin-scroll max-h-72 overflow-y-auto pr-1">
             {visBorders.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 py-5 text-center text-xs font-semibold text-slate-500">
                 Không có khung viền khớp “{borQuery}”.

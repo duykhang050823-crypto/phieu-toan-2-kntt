@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { createPage, defaultMeta, generateSheet, uid } from '../lib/generate'
+import { blocksFingerprint, createPage, defaultMeta, generateSheet, refreshMathVizItems, uid } from '../lib/generate'
 import { THEMES } from '../lib/themes'
 import { deleteTemplateDb, listTemplates, migrateLegacyTemplates, putTemplate } from '../lib/templateDb'
 
@@ -140,16 +140,15 @@ export function useSheetStore() {
     commit((s) => {
       const n = s.pages.length + 1
       if (mode === 'answers') {
-        const src = s.pages[0]
-        const cloned = JSON.parse(JSON.stringify(src.blocks || [])).map((b) => ({ ...b, id: uid() }))
+        // Trang Đáp án GV không lưu bản sao tĩnh; dữ liệu được tổng hợp động từ toàn bộ các trang phiếu học sinh
         return {
           ...s,
-          pages: [...s.pages, createPage(`Trang ${n} – Đáp án giáo viên`, cloned, { showHeader: false, forceAnswer: true })],
+          pages: [...s.pages, createPage(`Trang ${n} – Đáp án giáo viên`, [], { showHeader: false, forceAnswer: true, isAnswerSheet: true })],
         }
       }
       return {
         ...s,
-        pages: [...s.pages, createPage(`Trang ${n} – Bài tập mở rộng`, [], { showHeader: false, forceAnswer: false })],
+        pages: [...s.pages, createPage(`Trang ${n} – Bài tập mở rộng`, [], { showHeader: false, forceAnswer: false, isAnswerSheet: false })],
       }
     })
   }, [commit])
@@ -224,7 +223,39 @@ export function useSheetStore() {
   }, [])
 
   const restore = useCallback(() => commit((s) => generateSheet(s.meta.lessonNo, s.meta.goal, { ...s.meta, seed: 7, praise: '', stars: 0, title: 'PHIẾU HỌC TẬP – TOÁN 2', layoutMode: 'auto' }, 7)), [commit])
-  const freshSeed = useCallback(() => commit((s) => generateSheet(s.meta.lessonNo, s.meta.goal, { ...s.meta, layoutMode: 'auto' }, (s.meta.seed % 9973) + 13)), [commit])
+  const freshSeed = useCallback(() => commit((s) => {
+    const prevFp = blocksFingerprint(s.pages)
+    let nextSeed = ((Number(s.meta.seed) || 7) + 17) % 9973
+    if (nextSeed === 7 || nextSeed === 0) nextSeed = 23
+
+    let generated = null
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const trySeed = ((nextSeed + attempt * 37) % 9973) || 29
+      const safeSeed = trySeed === 7 ? 31 : trySeed
+      const cand = generateSheet(
+        s.meta.lessonNo,
+        s.meta.goal,
+        {
+          ...s.meta,
+          layoutMode: 'auto',
+          canvasItems: refreshMathVizItems(s.pages?.[0]?.canvasItems || [], safeSeed),
+        },
+        safeSeed,
+      )
+      generated = cand
+      if (blocksFingerprint(cand.pages) !== prevFp) break
+    }
+
+    // Giữ lại Trang Đáp án GV (nếu giáo viên đã thêm) để tự động đồng bộ live với bộ số liệu mới
+    const existingAnswerPages = (s.pages || []).filter((p) => p.forceAnswer || p.isAnswerSheet)
+    if (existingAnswerPages.length > 0 && generated) {
+      generated = {
+        ...generated,
+        pages: [...generated.pages, ...existingAnswerPages],
+      }
+    }
+    return generated || s
+  }), [commit])
 
   const saveTemplate = useCallback(async (name) => {
     const now = Date.now()

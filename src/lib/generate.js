@@ -297,26 +297,136 @@ function autoWord(rng, p, easy) {
   return wordBlock(makeWord(op === '+' ? 'add' : 'sub', { a: e.a, b: e.b, nm, th }))
 }
 
-const nOf = (rng, p, n, forceOp) => Array.from({ length: n }, () => gen(rng, p, forceOp))
+const nOf = (rng, p, n, forceOp) => {
+  const out = []
+  const seen = new Set()
+  let guard = 0
+  while (out.length < n && guard++ < 250) {
+    const e = gen(rng, p, forceOp)
+    const key = `${e.a}${e.op}${e.b}`
+    if (!seen.has(key)) {
+      seen.add(key)
+      out.push(e)
+    }
+  }
+  while (out.length < n) out.push(gen(rng, p, forceOp))
+  return out
+}
+
+const TIME_SCENARIOS = [
+  [
+    ['1 ngày có', 'giờ', 24],
+    ['1 giờ có', 'phút', 60],
+    ['2 giờ chiều còn gọi là', 'giờ', 14],
+    ['5 giờ chiều còn gọi là', 'giờ', 17],
+    ['Một tuần lễ có', 'ngày', 7],
+    ['Một năm có', 'tháng', 12],
+  ],
+  [
+    ['3 giờ chiều còn gọi là', 'giờ', 15],
+    ['7 giờ tối còn gọi là', 'giờ', 19],
+    ['Tháng 4 có', 'ngày', 30],
+    ['Tháng 3 có', 'ngày', 31],
+    ['1 giờ rưỡi gồm 1 giờ và', 'phút', 30],
+    ['1 ngày đêm có', 'giờ', 24],
+  ],
+  [
+    ['1 giờ chiều còn gọi là', 'giờ', 13],
+    ['4 giờ chiều còn gọi là', 'giờ', 16],
+    ['8 giờ tối còn gọi là', 'giờ', 20],
+    ['Tháng 6 có', 'ngày', 30],
+    ['Tháng 5 có', 'ngày', 31],
+    ['Tháng 12 có', 'ngày', 31],
+  ],
+  [
+    ['6 giờ chiều còn gọi là', 'giờ', 18],
+    ['9 giờ tối còn gọi là', 'giờ', 21],
+    ['10 giờ đêm còn gọi là', 'giờ', 22],
+    ['Tháng 9 có', 'ngày', 30],
+    ['Tháng 1 có', 'ngày', 31],
+    ['Nửa giờ có', 'phút', 30],
+  ],
+]
+
+const TIME_MCQS = [
+  { q: 'Kim ngắn chỉ số 7, kim dài chỉ số 3. Đồng hồ chỉ mấy giờ?', opts: ['7 giờ 15 phút', '7 giờ 30 phút', '3 giờ 35 phút', '7 giờ 3 phút'], ans: 0 },
+  { q: 'Kim ngắn chỉ giữa số 8 và 9, kim dài chỉ số 6. Đồng hồ chỉ mấy giờ?', opts: ['8 giờ 15 phút', '8 giờ 30 phút', '9 giờ 30 phút', '6 giờ 40 phút'], ans: 1 },
+  { q: '15 giờ còn gọi là mấy giờ chiều?', opts: ['2 giờ chiều', '4 giờ chiều', '3 giờ chiều', '5 giờ chiều'], ans: 2 },
+  { q: '20 giờ còn gọi là mấy giờ tối?', opts: ['7 giờ tối', '9 giờ tối', '6 giờ tối', '8 giờ tối'], ans: 3 },
+  { q: 'Nếu thứ Ba là ngày 10 thì thứ Sáu cùng tuần là ngày bao nhiêu?', opts: ['Ngày 13', 'Ngày 12', 'Ngày 14', 'Ngày 15'], ans: 0 },
+  { q: 'Tháng nào dưới đây có đúng 30 ngày?', opts: ['Tháng 1', 'Tháng 4', 'Tháng 5', 'Tháng 7'], ans: 1 },
+]
+
+const SHAPE2D_MCQS = [
+  { q: 'Hình tứ giác có mấy cạnh và mấy đỉnh?', opts: ['3 cạnh, 3 đỉnh', '4 cạnh, 4 đỉnh', '5 cạnh, 5 đỉnh', '2 cạnh, 2 đỉnh'], ans: 1 },
+  { q: 'Đường gấp khúc ABCD gồm mấy đoạn thẳng?', opts: ['2 đoạn thẳng', '4 đoạn thẳng', '3 đoạn thẳng', '5 đoạn thẳng'], ans: 2 },
+  { q: 'Ba điểm thẳng hàng là ba điểm cùng nằm trên:', opts: ['Một đường thẳng', 'Một đường cong', 'Một hình tròn', 'Ba đường khác nhau'], ans: 0 },
+  { q: 'Đường gấp khúc MNPQ có các đoạn dài 4 cm, 5 cm, 6 cm. Độ dài đường gấp khúc là:', opts: ['14 cm', '16 cm', '13 cm', '15 cm'], ans: 3 },
+  { q: 'Hình nào sau đây KHÔNG phải là hình tứ giác?', opts: ['Hình chữ nhật', 'Hình vuông', 'Hình tam giác', 'Hình thang'], ans: 2 },
+]
+
+const SOLID_MCQS = [
+  { q: 'Quả bóng đá có dạng hình khối nào?', opts: ['Khối trụ', 'Khối cầu', 'Khối lập phương', 'Khối hộp chữ nhật'], ans: 1 },
+  { q: 'Lon sữa bò (hộp sữa đặc) có dạng hình khối nào?', opts: ['Khối trụ', 'Khối cầu', 'Khối lập phương', 'Hình tam giác'], ans: 0 },
+  { q: 'Viên xúc xắc (con súc sắc) có dạng hình khối nào?', opts: ['Khối cầu', 'Khối trụ', 'Khối lập phương', 'Đường gấp khúc'], ans: 2 },
+  { q: 'Hộp bút hình chữ nhật hoặc viên gạch có dạng hình khối nào?', opts: ['Khối cầu', 'Khối trụ', 'Khối lập phương', 'Khối hộp chữ nhật'], ans: 3 },
+  { q: 'Hình khối nào có thể lăn được về mọi hướng?', opts: ['Khối lập phương', 'Khối hộp chữ nhật', 'Khối cầu', 'Hình tứ giác'], ans: 2 },
+]
+
+const STATS_MCQS = [
+  { q: 'Trong hộp chỉ toàn bi màu đỏ. Nhắm mắt lấy ra 1 viên bi thì:', opts: ['Chắc chắn lấy được bi đỏ', 'Có thể lấy được bi xanh', 'Không thể lấy được bi đỏ', 'Chắc chắn lấy được bi vàng'], ans: 0 },
+  { q: 'Trong túi có 3 quả táo và 2 quả cam. Nhắm mắt lấy 1 quả thì việc lấy được quả cam là:', opts: ['Chắc chắn', 'Có thể', 'Không thể', 'Sai'], ans: 1 },
+  { q: 'Trong hộp chỉ có 5 bút chì màu xanh. Việc lấy ra 1 bút chì màu đỏ là:', opts: ['Chắc chắn', 'Có thể', 'Không thể', 'Đúng'], ans: 2 },
+  { q: 'Mặt trời mọc ở hướng Đông vào buổi sáng là sự việc:', opts: ['Chắc chắn', 'Có thể', 'Không thể', 'Chưa rõ'], ans: 0 },
+  { q: 'Khi tung một đồng xu, việc xuất hiện mặt ngửa là sự việc:', opts: ['Chắc chắn', 'Không thể', 'Có thể', 'Vô lý'], ans: 2 },
+]
+
+const STATS_SCENES = [
+  { title: 'Kiểm đếm trái cây trong giỏ lớp 2A', items: [['apple', 'quả táo'], ['carrot', 'củ cà rốt'], ['flower', 'bông hoa'], ['star', 'ngôi sao']] },
+  { title: 'Biểu đồ tranh các con vật yêu thích', items: [['cat', 'con mèo'], ['rabbit', 'con thỏ'], ['fish', 'con cá'], ['frog', 'con ếch']] },
+  { title: 'Kiểm đếm đồ dùng học tập của tổ 1', items: [['book', 'quyển sách'], ['pencil', 'bút chì'], ['balloon', 'bóng bay'], ['kite', 'cánh diều']] },
+  { title: 'Kiểm đếm đồ vật trong góc thiên nhiên', items: [['leaf', 'chiếc lá'], ['bee', 'con ong'], ['mushroom', 'cây nấm'], ['tree', 'cây xanh']] },
+  { title: 'Biểu đồ tranh phương tiện & đồ chơi', items: [['train', 'tàu hỏa'], ['boat', 'thuyền'], ['rocket', 'tên lửa'], ['robot', 'rô-bốt']] },
+]
+
+function makeShuffledMcq(rng, spec, prompt) {
+  const indexed = spec.opts.map((text, idx) => ({ text, ok: idx === spec.ans }))
+  const shuffled = rng.shuffle(indexed)
+  const keys = ['A', 'B', 'C', 'D']
+  return mcqBlock({
+    prompt: prompt || 'Khoanh tròn vào chữ đặt trước đáp án đúng',
+    shape: rng.pick(['cloud', 'star', 'leaf']),
+    question: spec.q,
+    options: shuffled.map((o, i) => ({ key: keys[i], text: o.text })),
+    correct: shuffled.findIndex((o) => o.ok),
+  })
+}
 
 function coreFill(rng, p, n, prompt) {
   if (p.special === 'time') {
-    const pool = [['1 ngày có', 'giờ', 24], ['1 giờ có', 'phút', 60], ['Một tuần lễ có', 'ngày', 7], ['Tháng 4 có', 'ngày', 30], ['Tháng 3 có', 'ngày', 31], ['Một năm có', 'tháng', 12], ['2 giờ chiều còn gọi là', 'giờ', 14]]
-    return fill(prompt || 'Số ?', rng.shuffle(pool).slice(0, n).map(([a, b, c]) => eq2Item(a, b, c)))
+    const set = rng.pick(TIME_SCENARIOS)
+    return fill(prompt || 'Số ? (Xem giờ & ngày tháng)', rng.shuffle(set).slice(0, Math.min(n, set.length)).map(([a, b, c]) => eq2Item(a, b, c)))
   }
   if (p.special === 'shape2d') {
-    return fill(prompt || 'Tính độ dài đường gấp khúc (Số ?)', Array.from({ length: n }, () => {
-      const x = [rng.int(2, 9), rng.int(2, 9), rng.int(2, 9)]
-      return { k: 'eq', left: `${x[0]} cm + ${x[1]} cm + ${x[2]} cm`, unit: 'cm', ans: String(x[0] + x[1] + x[2]) }
-    }))
+    const unit = rng.pick(['cm', 'dm'])
+    const items = []
+    const seen = new Set()
+    while (items.length < Math.min(n, 4)) {
+      const segs = rng.next() > 0.4 ? [rng.int(2, 9), rng.int(2, 9), rng.int(2, 9)] : [rng.int(3, 12), rng.int(3, 12)]
+      const left = segs.map((v) => `${v} ${unit}`).join(' + ')
+      if (seen.has(left)) continue
+      seen.add(left)
+      items.push({ k: 'eq', left, unit, ans: String(segs.reduce((s, v) => s + v, 0)) })
+    }
+    return fill(prompt || 'Tính độ dài đường gấp khúc (Số ?)', items)
   }
   if (p.special === 'solid') {
     const shapes = [['cylinder', 'khối trụ'], ['sphere', 'khối cầu'], ['cube', 'khối lập phương'], ['box', 'khối hộp chữ nhật']]
-    return fill(prompt || 'Đếm rồi viết số vào ô trống', rng.shuffle(shapes).slice(0, Math.min(n, 4)).map(([ic, nm]) => countItem(ic, rng.int(2, 7), nm)))
+    return fill(prompt || 'Đếm số hình khối rồi viết vào ô trống', rng.shuffle(shapes).slice(0, Math.min(n, 4)).map(([ic, nm]) => countItem(ic, rng.int(2, 8), nm)))
   }
   if (p.special === 'stats') {
-    const ic = rng.shuffle(['apple', 'flower', 'star', 'bee', 'fish'])
-    return fill(prompt || 'Đếm số lượng rồi viết số vào ô trống', ic.slice(0, Math.min(n, 4)).map((i) => countItem(i, rng.int(2, 9))))
+    const scene = rng.pick(STATS_SCENES)
+    return fill(prompt || scene.title, rng.shuffle(scene.items).slice(0, Math.min(n, 4)).map(([ic, lb]) => countItem(ic, rng.int(2, 9), lb)))
   }
   return fill(prompt || 'Số ?', nOf(rng, p, n).map((e) => eqItem(e, p.unit)))
 }
@@ -377,20 +487,35 @@ function tfBlock(rng, p, n = 3) {
 }
 
 function verticalBlock(rng, p, n = 4) {
-  return vertical('Đặt tính rồi tính', Array.from({ length: n }, () => {
-    const e = gen(rng, p, rng.pick(p.op.filter((o) => o === '+' || o === '-')))
-    return { a: String(e.a), b: String(e.b), op: e.op }
+  const ops = p.op.filter((o) => o === '+' || o === '-')
+  const items = nOf(rng, p, n, ops.length === 1 ? ops[0] : undefined).map((e) => ({
+    a: String(e.a),
+    b: String(e.b),
+    op: e.op,
   }))
+  return vertical('Đặt tính rồi tính', items)
 }
 
 function matchBlock(rng, p) {
-  if (p.special === 'solid') return solidMatch()
+  if (p.special === 'solid') return solidMatch(rng)
+  if (p.special === 'time') {
+    const pairs = rng.shuffle([
+      ['1 giờ chiều', '13 giờ'], ['2 giờ chiều', '14 giờ'], ['3 giờ chiều', '15 giờ'],
+      ['4 giờ chiều', '16 giờ'], ['5 giờ chiều', '17 giờ'], ['7 giờ tối', '19 giờ'],
+      ['8 giờ tối', '20 giờ'], ['9 giờ tối', '21 giờ'],
+    ]).slice(0, 3)
+    const order = rng.shuffle([0, 1, 2])
+    const left = pairs.map(([l]) => ({ icon: 'sun', label: l }))
+    const right = order.map((i) => ({ icon: 'star', label: pairs[i][1] }))
+    const map = left.map((_, i) => order.indexOf(i))
+    return match('Nối giờ buổi chiều/tối với giờ tương ứng trên đồng hồ 24 giờ', left, right, map)
+  }
   const pairs = rng.shuffle(PAIRS)
   const used = new Set()
   const es = []
   let guard = 0
   const sp = p.special ? { op: ['+', '-'], max: 20, mode: 'any' } : p
-  while (es.length < 3 && guard++ < 100) {
+  while (es.length < 3 && guard++ < 150) {
     const e = gen(rng, sp)
     if (!used.has(e.r)) { used.add(e.r); es.push(e) }
   }
@@ -400,16 +525,86 @@ function matchBlock(rng, p) {
   const map = left.map((_, i) => order.indexOf(i))
   return match('Nối phép tính với kết quả đúng (mèo tìm cá, ong tìm hoa, thỏ tìm cà rốt)', left, right, map)
 }
-export function solidMatch() {
-  const l = [{ icon: 'cylinder', label: '' }, { icon: 'sphere', label: '' }, { icon: 'cube', label: '' }]
-  const r = [{ icon: null, label: 'khối cầu' }, { icon: null, label: 'khối lập phương' }, { icon: null, label: 'khối trụ' }]
-  return match('Nối mỗi hình với tên gọi đúng', l, r, [2, 0, 1])
+export function solidMatch(rng) {
+  const pool = [
+    { icon: 'cylinder', name: 'khối trụ' },
+    { icon: 'sphere', name: 'khối cầu' },
+    { icon: 'cube', name: 'khối lập phương' },
+    { icon: 'box', name: 'khối hộp chữ nhật' },
+  ]
+  const picked = rng ? rng.shuffle(pool).slice(0, 3) : pool.slice(0, 3)
+  const order = rng ? rng.shuffle([0, 1, 2]) : [1, 2, 0]
+  const l = picked.map((x) => ({ icon: x.icon, label: '' }))
+  const r = order.map((i) => ({ icon: null, label: picked[i].name }))
+  const map = l.map((_, i) => order.indexOf(i))
+  return match('Nối mỗi hình với tên gọi đúng', l, r, map)
+}
+
+function makeDynamicMeasure(rng, unit) {
+  const items = []
+  if (unit === 'kg') {
+    const labels = rng.shuffle(['Túi táo', 'Quả dưa hấu', 'Bao gạo nhỏ', 'Túi cam'])
+    const wSets = [[1, 2], [2, 2], [5, 1], [5, 2], [1, 1, 2]]
+    items.push(
+      { kind: 'scale', itemIcon: 'apple', itemLabel: labels[0], weights: rng.pick(wSets), unit: 'kg' },
+      { kind: 'scale', itemIcon: 'carrot', itemLabel: labels[1], weights: rng.pick(wSets), unit: 'kg' },
+    )
+  } else if (unit === 'l') {
+    const labels = rng.shuffle(['Bình nước đựng', 'Can mật ong đựng', 'Xô nước đựng'])
+    items.push(
+      { kind: 'jug', count: rng.int(2, 6), unit: 'l', label: labels[0] },
+      { kind: 'jug', count: rng.int(2, 6), unit: 'l', label: labels[1] },
+    )
+  } else {
+    const objs = rng.shuffle([['pencil', 'Bút chì dài'], ['carrot', 'Băng giấy dài'], ['leaf', 'Chiếc lá dài']])
+    items.push(
+      { kind: 'ruler', length: rng.int(4, 11), unit: 'cm', objIcon: objs[0][0], label: objs[0][1] },
+      { kind: 'ruler', length: rng.int(4, 11), unit: 'cm', objIcon: objs[1][0], label: objs[1][1] },
+    )
+  }
+  return measureBlock({ items })
 }
 
 export function generateBlocks(kind, goal, seed) {
   const rng = makeRng(seed)
   const p = P[kind] || P.add20
   const vert = p.vertical && p.max >= 50
+
+  // Các chuyên đề đặc thù: Thời gian, Hình phẳng, Hình khối, Thống kê & Xác suất
+  if (p.special === 'time') {
+    const mcq = makeShuffledMcq(rng, rng.pick(TIME_MCQS))
+    if (goal === 'kp') return [coreFill(rng, p, 4, 'Điền số thích hợp (Ngày – giờ – phút)'), mcq, autoWord(rng, P.add20, true)]
+    if (goal === 'hd') return [coreFill(rng, p, 4, 'Số ?'), matchBlock(rng, p), mcq]
+    return [coreFill(rng, p, 4, 'Số ? (Xem giờ & ngày tháng)'), matchBlock(rng, p), mcq, autoWord(rng, P.addsub20)]
+  }
+  if (p.special === 'shape2d') {
+    const mcq = makeShuffledMcq(rng, rng.pick(SHAPE2D_MCQS))
+    const meas = makeDynamicMeasure(rng, 'cm')
+    if (goal === 'kp') return [meas, coreFill(rng, p, 3, 'Tính độ dài đường gấp khúc'), mcq]
+    if (goal === 'hd') return [coreFill(rng, p, 4, 'Tính độ dài đường gấp khúc (Số ?)'), meas, mcq]
+    return [coreFill(rng, p, 4, 'Tính độ dài đường gấp khúc (Số ?)'), meas, mcq, autoWord(rng, p)]
+  }
+  if (p.special === 'solid') {
+    const mcq = makeShuffledMcq(rng, rng.pick(SOLID_MCQS))
+    if (goal === 'kp') return [coreFill(rng, p, 4, 'Đếm số hình khối'), solidMatch(rng), mcq]
+    if (goal === 'hd') return [solidMatch(rng), coreFill(rng, p, 4, 'Đếm số hình khối rồi điền số'), mcq]
+    return [coreFill(rng, p, 4, 'Đếm số hình khối rồi điền số'), solidMatch(rng), mcq, compareBlock(rng, P.add20, 4)]
+  }
+  if (p.special === 'stats') {
+    const mcq = makeShuffledMcq(rng, rng.pick(STATS_MCQS), 'Chọn khả năng xảy ra (Chắc chắn / Có thể / Không thể)')
+    if (goal === 'kp') return [coreFill(rng, p, 4), mcq, autoWord(rng, P.add20, true)]
+    if (goal === 'hd') return [coreFill(rng, p, 4), mcq, compareBlock(rng, P.add20, 4)]
+    return [coreFill(rng, p, 4), mcq, tfBlock(rng, P.add20, 3), autoWord(rng, P.moreless)]
+  }
+
+  // Các bài đo lường kg / lít: kèm hình vẽ cân đĩa / bình lít động
+  if (p.unit === 'kg' || p.unit === 'l') {
+    const meas = makeDynamicMeasure(rng, p.unit)
+    if (goal === 'kp') return [meas, coreFill(rng, p, 4, 'Tính (Số ?)'), autoWord(rng, p, true)]
+    if (goal === 'hd') return [meas, coreFill(rng, p, 6, 'Số ?'), compareBlock(rng, p, 4)]
+    return [meas, coreFill(rng, p, 6, 'Số ?'), compareBlock(rng, p, 4), autoWord(rng, p)]
+  }
+
   if (goal === 'kp') return [visualFill(rng, p), coreFill(rng, p, 4, 'Tính nhẩm (Số ?)'), autoWord(rng, p, true)]
   if (goal === 'hd') return [coreFill(rng, p, 6, 'Số ?'), matchBlock(rng, p), compareBlock(rng, p, 4), vert ? tfBlock(rng, p, 3) : null].filter(Boolean)
   const out = [coreFill(rng, p, 6, 'Số ?')]
@@ -456,13 +651,52 @@ export const createPage = (label = 'Trang 1 – Phiếu bài tập', blocks = []
 export function generateSheet(lessonNo, goal, base = {}, seed = 7) {
   const lesson = lessonByNo(lessonNo)
   const curated = CURATED[lessonNo]
-  const rawBlocks = curated ? curated(goal) : generateBlocks(lesson.kind, goal, seed * 977 + lessonNo * 31 + goal.charCodeAt(0))
+  // Chỉ dùng bộ mẫu SGK cố định khi seed === 7 (mặc định / Khôi phục bản gốc SGK);
+  // khi người dùng bấm "Sinh đề số liệu mới" (seed !== 7), luôn sinh bộ số liệu mới cho 100% cả 75 bài.
+  const rawBlocks = curated && seed === 7
+    ? curated(goal)
+    : generateBlocks(lesson.kind, goal, seed * 977 + lessonNo * 31 + goal.charCodeAt(0))
   const blocks = [...rawBlocks, footerBlock(base.praise || '', base.stars || 0)]
   const meta = { ...defaultMeta(), ...base, lessonNo, goal, seed, kind: lesson.kind }
   return {
     meta,
     pages: [createPage('Trang 1 – Phiếu bài tập', blocks, { showHeader: true, canvasItems: base.canvasItems || [] })],
   }
+}
+
+// Cập nhật động các hình Toán SVG trên canvas (Đồng hồ, Tia số, Cân, Tách–gộp, Đường gấp khúc) khi sinh đề mới
+export function refreshMathVizItems(canvasItems = [], seed = 17) {
+  const rng = makeRng(seed * 131 + 19)
+  return (canvasItems || []).map((item) => {
+    if (item.kind !== 'mathviz' || !item.viz) return item
+    const v = { ...item.viz }
+    if (item.vizType === 'clock') {
+      v.hour = rng.int(1, 12)
+      v.minute = rng.pick([0, 15, 30, 45])
+    } else if (item.vizType === 'numberline') {
+      const step = v.step || 1
+      v.start = step >= 100 ? rng.int(1, 5) * 100 : step >= 10 ? rng.int(1, 5) * 10 : rng.int(0, 40)
+    } else if (item.vizType === 'scale') {
+      v.leftWeights = [rng.pick([1, 2, 5]), rng.pick([1, 2])]
+      v.rightWeights = [rng.pick([1, 2, 5])]
+    } else if (item.vizType === 'partwhole') {
+      const a = rng.int(3, 12), b = rng.int(3, 12)
+      v.a = a; v.b = b; v.total = a + b
+    } else if (item.vizType === 'polyline') {
+      v.lengths = (v.lengths || [4, 5, 3]).map(() => rng.int(2, 9))
+    } else if (item.vizType === 'ruler') {
+      v.length = rng.int(4, 12)
+    }
+    return { ...item, viz: v }
+  })
+}
+
+export function blocksFingerprint(pages = []) {
+  return JSON.stringify(
+    (pages || [])
+      .filter((pg) => !pg.forceAnswer && !pg.isAnswerSheet)
+      .map((pg) => (pg.blocks || []).filter((b) => !['selfeval', 'praise', 'footer'].includes(b.type)).map(({ id, box, ...rest }) => rest)),
+  )
 }
 
 export function newBlockOfType(type, meta) {

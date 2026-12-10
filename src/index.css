@@ -8,6 +8,20 @@ button { font-family: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
+/* Thanh cuộn mảnh, mịn cho bảng điều khiển bên trái */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.thin-scroll::-webkit-scrollbar-track { background: transparent; }
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.thin-scroll:hover::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.65); }
+.thin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(71, 85, 105, 0.85); }
+
 /* ===== Tờ A4 ===== */
 .sheet {
   position: relative; box-sizing: border-box; background: #fff; color: #111827;
@@ -57,7 +71,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border: 0.22em dashed; border-radius: 1.1em; padding: 0.9em 1.1em; background: #fff;
 }
 .sheet-freeform .frame { height: 100%; }
-.deco { position: absolute; z-index: 15; background: #fff; border-radius: 9999px; padding: 0.1em; line-height: 0; }
+.deco {
+  position: absolute; z-index: 15; background: transparent; border: 0; box-shadow: none;
+  padding: 0; line-height: 0;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85));
+}
 .title-band { margin-top: 0.4em; text-align: center; background: var(--band); border: 0.12em solid var(--accent); border-radius: 0.9em; padding: 0.15em 0.6em; }
 .badge {
   flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.85em; height: 1.85em;
@@ -165,7 +183,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .preview-scroll { overflow: visible !important; padding: 0 !important; background: #fff !important; height: auto !important; }
   .zoom-wrap { zoom: 1 !important; transform: none !important; }
   .page-wrapper { margin: 0 !important; break-after: page; page-break-after: always; }
-  .page-wrapper:last-child { break-after: auto; page-break-after: auto; }
+  .page-wrapper:last-child, .page-wrapper.print-last { break-after: auto !important; page-break-after: auto !important; }
+  .page-wrapper.print-skip { display: none !important; }
   .sheet { box-shadow: none !important; margin: 0 !important; height: 296mm !important; min-height: 296mm !important; overflow: hidden !important; }
   .land .sheet { height: 209mm !important; min-height: 209mm !important; }
   .block-shell, .block-shell:hover, .block-shell.is-selected { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }

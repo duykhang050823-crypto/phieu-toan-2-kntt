@@ -209,7 +209,13 @@ export function CanvasItemContent({ item, onUpdate, lineArt }) {
 
   if (item.kind === 'sticker') {
     return (
-      <div className="flex h-full w-full items-center justify-center" style={{ opacity: st.opacity ?? 1 }}>
+      <div
+        className="flex h-full w-full items-center justify-center border-0 bg-transparent shadow-none"
+        style={{
+          opacity: st.opacity ?? 1,
+          filter: 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
+        }}
+      >
         <Icon name={item.icon} size="100%" lineArt={lineArt} />
       </div>
     )

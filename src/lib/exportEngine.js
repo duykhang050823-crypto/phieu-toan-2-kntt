@@ -245,8 +245,8 @@ function buildBlockDocx(b, exNo, showAns) {
   return out
 }
 
-// 1. Xuất file Word chỉnh sửa được (.docx) thật sự
-export async function exportToDocx(sheet, showAnsGlobal) {
+// 1. Xuất file Word chỉnh sửa được (.docx) thật sự (hỗ trợ lọc theo các trang đã chọn)
+export async function exportToDocx(sheet, showAnsGlobal, pageNumbers = null) {
   const { meta, pages = [] } = sheet
   const land = meta.orientation === 'landscape'
   const children = []
@@ -254,7 +254,7 @@ export async function exportToDocx(sheet, showAnsGlobal) {
   pages.forEach((pg, pIdx) => {
     if (pIdx > 0) children.push(new Paragraph({ children: [new PageBreak()] }))
     if (pg.showHeader) children.push(...buildHeaderDocx(meta))
-    const showAns = showAnsGlobal || !!pg.forceAnswer
+    const showAns = !!showAnsGlobal
     let exNo = 0
     ;(pg.blocks || []).forEach((b) => {
       const isEval = ['selfeval', 'praise', 'footer'].includes(b.type)
@@ -280,17 +280,20 @@ export async function exportToDocx(sheet, showAnsGlobal) {
   })
 
   const blob = await Packer.toBlob(doc)
-  saveAs(blob, `Phieu_Toan2_Bai${meta.lessonNo}.docx`)
+  const suffix = Array.isArray(pageNumbers) && pageNumbers.length > 0 ? `_Trang${pageNumbers.join('-')}` : ''
+  saveAs(blob, `Phieu_Toan2_Bai${meta.lessonNo}${suffix}.docx`)
 }
 
-// 2. Xuất ảnh PNG siêu nét (3x pixelRatio) từng trang để gửi Zalo phụ huynh
-export async function exportPagesToPng(pageElements, lessonNo) {
-  const valid = pageElements.filter(Boolean)
-  if (!valid.length) throw new Error('Không tìm thấy trang phiếu để xuất ảnh.')
+// 2. Xuất ảnh PNG siêu nét (3x pixelRatio) theo đúng danh sách trang đã chọn để gửi Zalo phụ huynh
+export async function exportPagesToPng(pageItems, lessonNo) {
+  const normalized = (pageItems || [])
+    .map((item, idx) => (item && item.el ? { el: item.el, pageNo: item.pageNo ?? idx + 1 } : { el: item, pageNo: idx + 1 }))
+    .filter((item) => Boolean(item.el))
+  if (!normalized.length) throw new Error('Không tìm thấy trang phiếu để xuất ảnh.')
   const filter = (node) => !(node?.classList && node.classList.contains('no-print'))
 
-  for (let i = 0; i < valid.length; i++) {
-    const el = valid[i]
+  for (let i = 0; i < normalized.length; i++) {
+    const { el, pageNo } = normalized[i]
     const dataUrl = await toPng(el, {
       pixelRatio: 3,
       backgroundColor: '#ffffff',
@@ -298,9 +301,9 @@ export async function exportPagesToPng(pageElements, lessonNo) {
       cacheBust: true,
     })
     const a = document.createElement('a')
-    a.download = valid.length === 1 ? `Phieu_Toan2_Bai${lessonNo}_Zalo.png` : `Phieu_Toan2_Bai${lessonNo}_Trang${i + 1}_Zalo.png`
+    a.download = `phieu-toan-2-bai-${lessonNo}-trang-${pageNo}.png`
     a.href = dataUrl
     a.click()
-    if (valid.length > 1) await new Promise((r) => setTimeout(r, 250))
+    if (normalized.length > 1) await new Promise((r) => setTimeout(r, 250))
   }
 }
