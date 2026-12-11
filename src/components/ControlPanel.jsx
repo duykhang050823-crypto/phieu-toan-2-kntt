@@ -13,6 +13,39 @@ import { PatternAndBorderPicker, ThemeCatalogPicker } from './DesignPickers'
 import { Icon, ICON_LABELS, ICON_NAMES } from './icons'
 import { ADD_TYPES_CLASSIC, ADD_TYPES_NEW } from './SheetPreview'
 import { MATH_VIZ_PRESETS } from './MathVisualizers'
+import { STICKER_CATALOG, STICKER_CATEGORIES, Sticker60Svg } from './Stickers60'
+import { SHAPE_CATALOG, SHAPE_GROUPS } from './DecorativeShapes'
+
+const normalizeVi = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim()
+
+const ELEM_SUBTABS = [
+  { id: 'exercises', label: 'Bài tập sinh động' },
+  { id: 'shapes', label: 'Khung & Hình khối' },
+  { id: 'stickers', label: 'Sticker Lớp 2' },
+]
+
+const VIVID_10_LIST = [
+  { type: 'mathHouse', name: 'Ngôi nhà tách – gộp số', desc: 'Mái nhà tổng + cửa sổ số hạng', kw: 'ngoi nha tach gop so math house' },
+  { type: 'chain', name: 'Đoàn tàu / Con sâu tính', desc: 'Chuỗi phép tính nối tiếp', kw: 'doan tau con sau chuoi phep tinh lien hoan' },
+  { type: 'mathFlower', name: 'Bông hoa phép tính', desc: 'Nhụy ×2, ×5, +9, −7 + cánh hoa', kw: 'bong hoa phep tinh nhuy canh' },
+  { type: 'addPyramid', name: 'Tháp cộng 3 tầng mini', desc: 'Kim tự tháp 6 viên gạch số', kw: 'thap cong 3 tang kim tu thap so' },
+  { type: 'maze', name: 'Mê cung phép tính', desc: 'Ong tìm hoa / Thỏ tìm cà rốt', kw: 'me cung phep tinh tim duong ong tho' },
+  { type: 'colorby', name: 'Tô màu theo mã kết quả', desc: 'Hoa, Bướm, Tên lửa, Táo', kw: 'to mau theo ma ket qua color by math' },
+  { type: 'balanceCompare', name: 'Cân thăng bằng > < =', desc: 'So sánh biểu thức & kg, lít', kw: 'can thang bang so sanh lon be bang' },
+  { type: 'pictoChart', name: 'Biểu đồ tranh & Kiểm đếm', desc: 'Đếm hình + Nhiều/Ít nhất', kw: 'bieu do tranh bang kiem dem mini' },
+  { type: 'probabilityBox', name: 'Xác suất vui', desc: 'Chắc chắn · Có thể · Không thể', kw: 'xac suat vui chac chan co the khong the' },
+  { type: 'geoClockCard', name: 'Đường gấp khúc / Đồng hồ', desc: '3 đoạn cm/dm hoặc cặp đồng hồ', kw: 'duong gap khuc xem dong ho nhanh' },
+  { type: 'spotfix', name: 'Sửa lỗi giúp Rô-bốt', desc: 'Tìm lỗi đặt tính & sửa lại', kw: 'sua loi sai ro bot' },
+  { type: 'measure', name: 'Cân & Đo lường trực quan', desc: 'Quả cân kg, bình lít, thước', kw: 'can do luong kg lit cm' },
+  { type: 'mcq', name: 'Trắc nghiệm hình vui', desc: 'Đám mây, Ngôi sao, Chiếc lá', kw: 'trac nghiem hinh khoanh tron' },
+]
 
 const TABS = [
   { id: 'sgk', label: 'SGK Toán 2', icon: BookOpen },
@@ -87,6 +120,9 @@ export default function ControlPanel({
   }
   const [name, setName] = useState('')
   const [tplSearch, setTplSearch] = useState('')
+  const [elemSubTab, setElemSubTab] = useState('exercises')
+  const [elemSearch, setElemSearch] = useState('')
+  const [stickerCat, setStickerCat] = useState('all')
   const bgFileRef = useRef(null)
 
   const { meta } = sheet
@@ -277,165 +313,259 @@ export default function ControlPanel({
           </div>
         )}
 
-        {tab === 'elements' && (
-          <div className="flex flex-col gap-3.5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-violet-800">6 Dạng bài tập sinh động mới ✨</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ADD_TYPES_NEW.map(([t, l]) => (
-                  <button key={t} type="button" onClick={() => onAdd(t)}
-                    className="min-h-[38px] cursor-pointer rounded-xl border border-violet-200 bg-violet-50/70 px-2 text-left text-xs font-bold text-violet-900 hover:bg-violet-100">
-                    + {l}
-                  </button>
-                ))}
-              </div>
-              <div className="mb-1.5 mt-3 font-head text-xs font-extrabold uppercase text-slate-500">Dạng SGK cơ bản</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ADD_TYPES_CLASSIC.map(([t, l]) => (
-                  <button key={t} type="button" onClick={() => onAdd(t)}
-                    className="min-h-[36px] cursor-pointer rounded-xl border border-slate-200 bg-white px-2 text-left text-xs font-bold text-slate-700 hover:border-amber-400 hover:bg-amber-50">
-                    + {l}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {tab === 'elements' && (() => {
+          const q = normalizeVi(elemSearch)
+          const matchesQ = (txt) => !q || normalizeVi(txt).includes(q)
+          const filteredVivid = VIVID_10_LIST.filter((x) => matchesQ(`${x.name} ${x.desc} ${x.kw}`))
+          const filteredClassic = ADD_TYPES_CLASSIC.filter(([, l]) => matchesQ(l))
+          const filteredMathViz = MATH_VIZ_PRESETS.filter((mv) => matchesQ(`${mv.label} ${mv.desc}`))
+          const filteredShapes = SHAPE_CATALOG.filter((s) => matchesQ(`${s.name} ${s.keywords}`))
+          const filteredStickers = STICKER_CATALOG.filter(
+            (s) => (stickerCat === 'all' || s.category === stickerCat) && matchesQ(`${s.name} ${s.keywords}`),
+          )
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-amber-900">Đánh giá &amp; Khen thưởng</div>
-              <p className="mb-2 text-[11px] font-semibold text-amber-800/80">Bấm để thả vào tờ phiếu A4 bất cứ lúc nào</p>
-              <div className="flex flex-col gap-1.5">
-                <button type="button" onClick={() => onAdd('selfeval')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
-                  <span>+ Khung “Em tự đánh giá”</span>
-                  <span className="text-[10px] font-semibold text-slate-500">3 cảm xúc</span>
-                </button>
-                <button type="button" onClick={() => onAdd('praise')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
-                  <span>+ Khung “Lời khen của thầy/cô”</span>
-                  <span className="text-[10px] font-semibold text-slate-500">5 sao</span>
-                </button>
-                <button type="button" onClick={() => onAdd('footer')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-300 bg-amber-100/70 px-2.5 text-left text-xs font-extrabold text-amber-950 hover:bg-amber-100">
-                  <span>+ Cụm chân trang đầy đủ</span>
-                  <span className="text-[10px] font-bold text-amber-800">Cả 2 khung</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 flex items-center gap-1.5 font-head text-sm font-extrabold text-emerald-900">
-                <Compass size={16} /> Hình học &amp; Công cụ Toán (SVG)
-              </div>
-              <p className="mb-2 text-[11px] font-semibold text-emerald-800/80">Thả lên A4 rồi bấm nút “Thông số” để chỉnh Giờ, Bước nhảy, Quả cân…</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {MATH_VIZ_PRESETS.map((mv) => (
+          return (
+            <div className="flex flex-col gap-3">
+              {/* Thanh tìm kiếm tiếng Việt không dấu */}
+              <div className="relative">
+                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={elemSearch}
+                  onChange={(e) => setElemSearch(e.target.value)}
+                  placeholder="Tìm bài tập, khung, sticker (VD: ong, thap cong)…"
+                  className="h-9 w-full rounded-xl border-2 border-slate-200 bg-white pl-8 pr-7 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+                />
+                {elemSearch && (
                   <button
-                    key={mv.vizType}
                     type="button"
-                    onClick={() => onAddCanvas({ kind: 'mathviz', vizType: mv.vizType, w: mv.w, h: mv.h, params: { ...mv.params } })}
-                    className="flex min-h-[44px] cursor-pointer flex-col justify-center rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-left hover:border-emerald-500 hover:bg-emerald-50"
+                    onClick={() => setElemSearch('')}
+                    aria-label="Xóa từ khóa"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-xs font-extrabold text-slate-400 hover:text-slate-700"
                   >
-                    <span className="text-xs font-extrabold text-slate-800">+ {mv.label}</span>
-                    <span className="text-[10px] font-semibold text-slate-500">{mv.desc}</span>
+                    ×
                   </button>
-                ))}
+                )}
               </div>
-            </div>
 
-            <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-sky-900">Kí tự &amp; Dấu Toán học rời</div>
-              <p className="mb-2 text-[11px] font-semibold text-sky-800/80">Bấm để thả kí tự tự do lên A4 — kéo di chuyển, xoay, đổi cỡ &amp; màu thoải mái</p>
-              <div className="mb-2 flex flex-wrap gap-1">
-                {['+', '−', '×', '÷', '=', '>', '<', '?', '(', ')', 'Đ', 'S', '→', 'cm', 'dm', 'kg', 'l'].map((sym) => (
-                  <button
-                    key={sym}
-                    type="button"
-                    onClick={() => onAddCanvas({
-                      kind: 'text',
-                      text: sym,
-                      w: sym.length > 1 ? 64 : 48,
-                      h: 48,
-                      style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#0f172a' },
-                    })}
-                    className="flex h-9 min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-sky-200 bg-white px-2 font-head text-base font-extrabold text-slate-800 hover:border-sky-500 hover:bg-sky-100"
-                  >
-                    {sym}
-                  </button>
-                ))}
+              {/* 3 nhóm thẻ lọc (sub-tabs) */}
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+                {ELEM_SUBTABS.map((st) => {
+                  const active = elemSubTab === st.id
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setElemSubTab(st.id)}
+                      className={`cursor-pointer rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold leading-tight transition-colors ${
+                        active ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  )
+                })}
               </div>
-              <div className="mb-2 flex flex-wrap gap-1">
-                {['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => onAddCanvas({
-                      kind: 'text',
-                      text: d,
-                      w: 46,
-                      h: 48,
-                      style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#1e293b' },
-                    })}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white font-head text-base font-extrabold text-slate-800 hover:border-amber-400 hover:bg-amber-50"
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 54, h: 48, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 8, align: 'center', fontSize: 18, bold: true } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
-                  + Ô vuông
-                </button>
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 50, h: 50, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 32, align: 'center', fontSize: 18, bold: true } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
-                  + Ô tròn
-                </button>
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: '?', w: 52, h: 48, style: { bg: '#fef9c3', borderColor: '#d97706', borderStyle: 'dashed', radius: 10, align: 'center', fontFamily: '"Baloo 2", sans-serif', fontSize: 20, bold: true, color: '#b45309' } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-900 hover:bg-amber-100">
-                  + Ô dấu ?
-                </button>
-              </div>
-            </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">Khung &amp; Hình khối trang trí</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  ['titleFrame', 'Khung tiêu đề', { w: 280, h: 64, text: 'TIÊU ĐỀ MỚI' }],
-                  ['ribbon', 'Dải ruy-băng', { w: 260, h: 60, text: 'BÉ CHĂM NGOAN' }],
-                  ['gridPaper', 'Đường kẻ ô ly', { w: 220, h: 120 }],
-                  ['summaryBox', 'Khung Bài giải', { w: 260, h: 165, text: 'Bài giải' }],
-                  ['rect', 'Khung chữ nhật', { w: 180, h: 100 }],
-                  ['circle', 'Hình tròn nổi bật', { w: 110, h: 110 }],
-                ].map(([sh, lb, opts]) => (
-                  <button key={sh} type="button" onClick={() => onAddCanvas({ kind: 'shape', shape: sh, ...opts })}
-                    className="min-h-[38px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2 text-left text-xs font-bold text-slate-700 hover:border-blue-400 hover:bg-blue-50">
-                    + {lb}
-                  </button>
-                ))}
-              </div>
-            </div>
+              {/* SUB-TAB 1: BÀI TẬP SINH ĐỘNG */}
+              {elemSubTab === 'exercises' && (
+                <div className="flex flex-col gap-3">
+                  <div className="rounded-2xl border border-violet-200 bg-white p-3 shadow-xs">
+                    <div className="mb-2 font-head text-sm font-extrabold text-violet-800">10+ Dạng bài tập sinh động Toán 2 ✨</div>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {filteredVivid.map((ex) => (
+                        <button
+                          key={ex.type}
+                          type="button"
+                          onClick={() => onAdd(ex.type)}
+                          className="flex min-h-[42px] cursor-pointer flex-col justify-center rounded-xl border border-violet-200 bg-violet-50/60 px-2.5 py-1.5 text-left transition-colors hover:border-violet-400 hover:bg-violet-100"
+                        >
+                          <span className="text-xs font-extrabold text-violet-950">+ {ex.name}</span>
+                          <span className="text-[10px] font-semibold text-violet-700/80">{ex.desc}</span>
+                        </button>
+                      ))}
+                      {filteredVivid.length === 0 && <div className="py-2 text-center text-xs font-semibold text-slate-400">Không tìm thấy dạng bài phù hợp.</div>}
+                    </div>
+                  </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-slate-800">Sticker SVG Lớp 2</div>
-              <p className="mb-2 text-[11px] font-semibold text-slate-500">Bấm vào sticker để thả thẳng lên tờ A4</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {ICON_NAMES.map((ic) => (
-                  <button
-                    key={ic}
-                    type="button"
-                    title={ICON_LABELS[ic]}
-                    onClick={() => onAddCanvas({ kind: 'sticker', icon: ic, w: 76, h: 76 })}
-                    className="flex h-14 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50/70 p-1 hover:border-amber-400 hover:bg-amber-50"
-                  >
-                    <Icon name={ic} size="30px" />
-                    <span className="mt-0.5 max-w-full truncate text-[9px] font-bold text-slate-600">{ICON_LABELS[ic]}</span>
-                  </button>
-                ))}
-              </div>
+                  {filteredClassic.length > 0 && (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                      <div className="mb-1.5 font-head text-xs font-extrabold uppercase text-slate-500">Dạng SGK cơ bản</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {filteredClassic.map(([t, l]) => (
+                          <button key={t} type="button" onClick={() => onAdd(t)}
+                            className="min-h-[36px] cursor-pointer rounded-xl border border-slate-200 bg-white px-2 text-left text-xs font-bold text-slate-700 hover:border-amber-400 hover:bg-amber-50">
+                            + {l}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredMathViz.length > 0 && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-xs">
+                      <div className="mb-1 flex items-center gap-1.5 font-head text-sm font-extrabold text-emerald-900">
+                        <Compass size={15} /> Công cụ Toán trực quan (SVG)
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {filteredMathViz.map((mv) => (
+                          <button
+                            key={mv.vizType}
+                            type="button"
+                            onClick={() => onAddCanvas({ kind: 'mathviz', vizType: mv.vizType, w: mv.w, h: mv.h, params: { ...mv.params } })}
+                            className="flex min-h-[42px] cursor-pointer flex-col justify-center rounded-xl border border-emerald-200 bg-white px-2 py-1 text-left hover:border-emerald-500 hover:bg-emerald-50"
+                          >
+                            <span className="text-xs font-extrabold text-slate-800">+ {mv.label}</span>
+                            <span className="text-[10px] font-semibold text-slate-500">{mv.desc}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 shadow-xs">
+                    <div className="mb-1.5 font-head text-sm font-extrabold text-amber-900">Đánh giá &amp; Khen thưởng</div>
+                    <div className="flex flex-col gap-1.5">
+                      <button type="button" onClick={() => onAdd('selfeval')}
+                        className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
+                        <span>+ Khung “Em tự đánh giá”</span><span className="text-[10px] font-semibold text-slate-500">3 cảm xúc</span>
+                      </button>
+                      <button type="button" onClick={() => onAdd('praise')}
+                        className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
+                        <span>+ Khung “Lời khen của thầy/cô”</span><span className="text-[10px] font-semibold text-slate-500">5 sao</span>
+                      </button>
+                      <button type="button" onClick={() => onAdd('footer')}
+                        className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-300 bg-amber-100/70 px-2.5 text-left text-xs font-extrabold text-amber-950 hover:bg-amber-100">
+                        <span>+ Cụm chân trang đầy đủ</span><span className="text-[10px] font-bold text-amber-800">Cả 2 khung</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB 2: KHUNG & HÌNH KHỐI (18 MẪU MỚI + KÍ TỰ TOÁN) */}
+              {elemSubTab === 'shapes' && (
+                <div className="flex flex-col gap-3">
+                  {SHAPE_GROUPS.map((grp) => {
+                    const list = filteredShapes.filter((s) => s.group === grp.id)
+                    if (!list.length) return null
+                    return (
+                      <div key={grp.id} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                        <div className="mb-2 font-head text-xs font-extrabold uppercase tracking-wide text-slate-600">{grp.label}</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {list.map((sh) => (
+                            <button
+                              key={sh.shape}
+                              type="button"
+                              onClick={() => onAddCanvas({ kind: 'shape', shape: sh.shape, w: sh.w, h: sh.h, text: sh.text })}
+                              className="min-h-[40px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:border-blue-400 hover:bg-blue-50"
+                            >
+                              + {sh.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
+
+                  <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3 shadow-xs">
+                    <div className="mb-1.5 font-head text-sm font-extrabold text-sky-900">Kí tự &amp; Dấu Toán học rời</div>
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {['+', '−', '×', '÷', '=', '>', '<', '?', '(', ')', 'Đ', 'S', '→', 'cm', 'dm', 'kg', 'l'].map((sym) => (
+                        <button
+                          key={sym}
+                          type="button"
+                          onClick={() => onAddCanvas({
+                            kind: 'text', text: sym, w: sym.length > 1 ? 64 : 48, h: 48,
+                            style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#0f172a' },
+                          })}
+                          className="flex h-8 min-w-[34px] cursor-pointer items-center justify-center rounded-lg border border-sky-200 bg-white px-1.5 font-head text-sm font-extrabold text-slate-800 hover:border-sky-500 hover:bg-sky-100"
+                        >
+                          {sym}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => onAddCanvas({
+                            kind: 'text', text: d, w: 46, h: 48,
+                            style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#1e293b' },
+                          })}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white font-head text-sm font-extrabold text-slate-800 hover:border-amber-400 hover:bg-amber-50"
+                        >
+                          {d}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 54, h: 48, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 8, align: 'center', fontSize: 18, bold: true } })}
+                        className="min-h-[32px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
+                        + Ô vuông
+                      </button>
+                      <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 50, h: 50, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 32, align: 'center', fontSize: 18, bold: true } })}
+                        className="min-h-[32px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
+                        + Ô tròn
+                      </button>
+                      <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: '?', w: 52, h: 48, style: { bg: '#fef9c3', borderColor: '#d97706', borderStyle: 'dashed', radius: 10, align: 'center', fontFamily: '"Baloo 2", sans-serif', fontSize: 20, bold: true, color: '#b45309' } })}
+                        className="min-h-[32px] cursor-pointer rounded-lg border border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-900 hover:bg-amber-100">
+                        + Ô dấu ?
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB 3: 60 STICKER SVG LỚP 2 (TRONG SUỐT 100%, 6 CHỦ ĐỀ CON) */}
+              {elemSubTab === 'stickers' && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="font-head text-sm font-extrabold text-slate-800">60 Sticker SVG Lớp 2</span>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                      {filteredStickers.length} mẫu
+                    </span>
+                  </div>
+                  {/* 6 chip lọc nhanh theo chủ đề con */}
+                  <div className="mb-2.5 flex flex-wrap gap-1">
+                    {STICKER_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setStickerCat(cat.id)}
+                        className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition-colors ${
+                          stickerCat === cat.id
+                            ? 'border-amber-500 bg-amber-500 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300 hover:bg-amber-50'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {filteredStickers.map((stk) => (
+                      <button
+                        key={stk.id}
+                        type="button"
+                        title={stk.name}
+                        onClick={() => onAddCanvas({ kind: 'sticker', icon: stk.id, w: 78, h: 78 })}
+                        className="flex h-16 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50/70 p-1 transition-colors hover:border-amber-400 hover:bg-amber-50"
+                      >
+                        <Sticker60Svg id={stk.id} size="34px" />
+                        <span className="mt-0.5 max-w-full truncate text-[9px] font-bold text-slate-600">{stk.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {filteredStickers.length === 0 && (
+                    <div className="py-4 text-center text-xs font-semibold text-slate-400">Không tìm thấy sticker phù hợp.</div>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )
+        })()}
 
         {tab === 'text' && (
           <div className="flex flex-col gap-3">

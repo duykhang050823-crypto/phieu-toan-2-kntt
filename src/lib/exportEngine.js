@@ -230,6 +230,47 @@ function buildBlockDocx(b, exNo, showAns) {
   } else if (b.type === 'mcq') {
     if (!hp.mcqQuestion) out.push(p(b.question || '', { size: 26 }))
     out.push(p((b.options || []).map((o, i) => `${o.key}. ${o.text}${showAns && b.correct === i ? ' (✓)' : ''}`).join('       '), { size: 26, bold: true }))
+  } else if (b.type === 'mathHouse') {
+    (b.houses || []).forEach((h, hi) => {
+      const tot = Number(h.total)
+      const pairs = (h.rows || []).map((r) => {
+        const l = r.blank === 'left' ? (showAns ? String(tot - Number(r.right)) : '?') : r.left
+        const ri = r.blank === 'right' ? (showAns ? String(tot - Number(r.left)) : '?') : r.right
+        return `[${l} | ${ri}]`
+      }).join('   ')
+      out.push(p(`Ngôi nhà ${hi + 1} (Tổng ${h.total}): ${pairs}`, { size: 25 }))
+    })
+  } else if (b.type === 'mathFlower') {
+    const core = b.coreOp || '× 2'
+    out.push(p(`Bông hoa phép tính (${core}): ${(b.petals || []).map((n) => `${n} ${core} = ${showAns ? (evalExpr(`${n} ${core}`) ?? '?') : '[  ]'}`).join('   |   ')}`, { size: 25 }))
+  } else if (b.type === 'addPyramid') {
+    (b.pyramids || []).forEach((py, pi) => {
+      const [b0, b1, b2] = (py.base || [6, 8, 5]).map(Number)
+      const m0 = b0 + b1, m1 = b1 + b2, top = m0 + m1
+      out.push(p(`Tháp cộng ${pi + 1}: Đáy [${b0}, ${b1}, ${b2}] → Tầng 2 [${showAns ? m0 : '?'}, ${showAns ? m1 : '?'}] → Đỉnh [${showAns ? top : '?'}]`, { size: 25 }))
+    })
+  } else if (b.type === 'balanceCompare') {
+    (b.items || []).forEach((it) => {
+      const l = evalExpr(it.left), r = evalExpr(it.right)
+      const sym = l != null && r != null ? (l > r ? '>' : l < r ? '<' : '=') : '…'
+      out.push(p(`${it.left}${it.unit ? ` ${it.unit}` : ''}   ( ${showAns ? sym : '   '} )   ${it.right}${it.unit ? ` ${it.unit}` : ''}`, { size: 26 }))
+    })
+  } else if (b.type === 'pictoChart') {
+    const cols = b.cols || []
+    out.push(p(cols.map((c) => `${c.label}: ${showAns ? c.count : '[  ]'}`).join('   |   '), { size: 25 }))
+  } else if (b.type === 'probabilityBox') {
+    const opts = ['Chắc chắn', 'Có thể', 'Không thể']
+    ;(b.statements || []).forEach((st) => {
+      out.push(p(`• ${st.text} → ${showAns ? opts[st.ans] || '' : '[Chắc chắn / Có thể / Không thể]'}`, { size: 25 }))
+    })
+  } else if (b.type === 'geoClockCard') {
+    if ((b.cardMode || 'polyline') === 'polyline') {
+      const segs = b.segs || [4, 5, 3]
+      const tot = segs.reduce((s, v) => s + Number(v || 0), 0)
+      out.push(p(`Đường gấp khúc ABCD (${segs.join(' + ')} ${b.unit || 'cm'}) = ${showAns ? tot : '[   ]'} ${b.unit || 'cm'}`, { size: 25 }))
+    } else {
+      out.push(p((b.clocks || []).map((cl, i) => `Đồng hồ ${i + 1}: ${showAns ? `${cl.hour} giờ ${String(cl.minute).padStart(2, '0')} phút` : '[  ] giờ [  ] phút'}`).join('     '), { size: 25 }))
+    }
   } else if (isEval) {
     const faces = [['Rất thích', 0], ['Bình thường', 1], ['Cần cố gắng', 2]]
       .filter(([, fi]) => !hp[`evalFace_${fi}`])

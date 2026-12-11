@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Copy, Plus, Ruler, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Copy, Eye, Plus, Ruler, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
@@ -19,9 +19,16 @@ export const ADD_TYPES_CLASSIC = [
 ]
 
 export const ADD_TYPES_NEW = [
-  ['chain', 'Chuỗi phép tính'],
-  ['maze', 'Mê cung toán'],
+  ['mathHouse', 'Ngôi nhà tách – gộp'],
+  ['chain', 'Đoàn tàu / Con sâu'],
+  ['mathFlower', 'Bông hoa phép tính'],
+  ['addPyramid', 'Tháp cộng 3 tầng'],
+  ['maze', 'Mê cung phép tính'],
   ['colorby', 'Tô màu kết quả'],
+  ['balanceCompare', 'Cân so sánh > < ='],
+  ['pictoChart', 'Biểu đồ tranh mini'],
+  ['probabilityBox', 'Xác suất vui'],
+  ['geoClockCard', 'Gấp khúc & Đồng hồ'],
   ['spotfix', 'Sửa lỗi Rô-bốt'],
   ['measure', 'Cân & Đo lường'],
   ['mcq', 'Trắc nghiệm hình'],
@@ -82,7 +89,7 @@ export default function SheetPreview({
   meta, page, pageIndex, totalPages, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
-  zoom, moveMode, selected, selectedItems = [], onSelect, onDeleteTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  zoom, moveMode, selected, selectedItems = [], onSelect, onDeleteTarget, onDuplicateTarget, onLayerTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
   printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [], hiddenParts = {} } = page
@@ -588,6 +595,9 @@ export default function SheetPreview({
                 onSelect={(opts) => { onActivate?.(); onSelect({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id }, opts) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
+                onLayer={(d) => onLayerTarget?.({ id: b.id, kind: 'block', pageId: page.id }, d)}
+                onHide={() => ctx.ub(b.id, (x) => ({ ...x, hidden: true }))}
+                onDuplicate={() => onDuplicateTarget?.({ id: b.id, kind: 'block', pageId: page.id })}
                 onDelete={() => onDeleteTarget?.({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id })}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
@@ -596,7 +606,7 @@ export default function SheetPreview({
           })}
 
           {/* Lớp Freeform: Sticker SVG, Văn bản, Hình khối, Ảnh tải lên */}
-          {canvasItems.map((item) => (
+          {canvasItems.filter((item) => !item.hidden).map((item) => (
             <CanvasBox
               key={item.id}
               item={item}
@@ -608,6 +618,9 @@ export default function SheetPreview({
               onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
               onGuides={setGuides}
+              onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
+              onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}
+              onDuplicate={() => onDuplicateTarget?.({ id: item.id, kind: 'canvas', pageId: page.id })}
               onDelete={() => onDeleteTarget?.({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id })}
             >
               <CanvasItemContent
@@ -617,6 +630,21 @@ export default function SheetPreview({
               />
             </CanvasBox>
           ))}
+
+          {/* Thanh khôi phục các thành phần tự do đang bị ẩn (ẩn khi in) */}
+          {canvasItems.some((item) => item.hidden) && (
+            <div className="no-print absolute bottom-2 left-3 z-40 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow">
+              <span>Đang ẩn {canvasItems.filter((c) => c.hidden).length} thành phần</span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={() => canvasItems.filter((c) => c.hidden).forEach((c) => onUpdateCanvasItem(page.id, c.id, (x) => ({ ...x, hidden: false })))}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-900 hover:bg-amber-100"
+              >
+                <Eye size={12} /> Hiện lại tất cả
+              </button>
+            </div>
+          )}
 
           <AlignmentGuides guides={guides} />
         </div>

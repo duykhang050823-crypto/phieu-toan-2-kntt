@@ -51,7 +51,7 @@ export default function CanvaToolbar({ selected, selectedCount = 0, onStyle, onL
   if (!selected) return null
   const { kind, targetType, style = {}, locked, label } = selected
   const isRichStylable = kind === 'block' || kind === 'text' || kind === 'sticker' || kind === 'image' || kind === 'shape' || kind === 'mathviz'
-  const hasText = kind === 'block' || kind === 'text' || (kind === 'shape' && ['ribbon', 'titleFrame', 'summaryBox'].includes(selected.shape))
+  const hasText = kind === 'block' || kind === 'text' || (kind === 'shape' && !['gridPaper', 'rect', 'circle', 'starDivider', 'waveDivider', 'dashedCircle', 'dashedShapes'].includes(selected.shape))
   const hasBox = isRichStylable && kind !== 'sticker'
   const fs = style.fontSize || 15.5
 

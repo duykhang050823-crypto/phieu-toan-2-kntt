@@ -5,6 +5,7 @@ import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
+import { AddPyramidBlock, BalanceCompareBlock, GeoClockCardBlock, MathFlowerBlock, MathHouseBlock, PictoChartBlock, ProbabilityBoxBlock } from './VividMathBlocks'
 import { calcVertical, evalExpr } from '../lib/math'
 
 export const SheetCtx = createContext(null)
@@ -625,8 +626,11 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
 /* ---------- Khung bài tập + thanh công cụ nổi + menu AI nhanh ---------- */
 export const BLOCK_TITLES = {
   fill: 'Điền số', vertical: 'Đặt tính', compare: 'So sánh', truefalse: 'Đúng / Sai',
-  match: 'Nối hình', word: 'Toán lời văn', chain: 'Chuỗi phép tính', maze: 'Mê cung',
-  colorby: 'Tô màu', spotfix: 'Sửa lỗi Rô-bốt', measure: 'Đo lường', mcq: 'Trắc nghiệm',
+  match: 'Nối hình', word: 'Toán lời văn', chain: 'Đoàn tàu / Con sâu', maze: 'Mê cung toán',
+  colorby: 'Tô màu kết quả', spotfix: 'Sửa lỗi Rô-bốt', measure: 'Đo lường', mcq: 'Trắc nghiệm',
+  mathHouse: 'Ngôi nhà tách – gộp', mathFlower: 'Bông hoa phép tính', addPyramid: 'Tháp cộng 3 tầng',
+  balanceCompare: 'Cân so sánh > < =', pictoChart: 'Biểu đồ tranh', probabilityBox: 'Xác suất vui',
+  geoClockCard: 'Gấp khúc & Đồng hồ',
   selfeval: 'Em tự đánh giá', praise: 'Lời khen thầy/cô', footer: 'Chân trang đánh giá',
 }
 
@@ -654,6 +658,13 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     spotfix: <SpotFixBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
     measure: <MeasureBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
     mcq: <McqBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    mathHouse: <MathHouseBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    mathFlower: <MathFlowerBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    addPyramid: <AddPyramidBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    balanceCompare: <BalanceCompareBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    pictoChart: <PictoChartBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    probabilityBox: <ProbabilityBoxBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    geoClockCard: <GeoClockCardBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     selfeval: <SelfEvalCard blockId={b.id} hiddenParts={b.hiddenParts} title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} lineArt={c.lineArt} />,
     praise: <PraiseCard blockId={b.id} hiddenParts={b.hiddenParts} title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} praise={b.praise} onPraise={(v) => upd((x) => ({ ...x, praise: v }))} stars={b.stars} onStars={(n) => upd((x) => ({ ...x, stars: n }))} lineArt={c.lineArt} />,
     footer: <FooterBlock b={b} upd={upd} lineArt={c.lineArt} onDeleteBlock={() => c.del(b.id)} />,
@@ -745,11 +756,9 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
           </>
         ) : null}
 
-        {evalType && (
-          <button type="button" className="tbtn !w-auto gap-0.5 px-1.5 font-bold" title="Ẩn khung này" aria-label="Ẩn khung" onClick={() => upd((x) => ({ ...x, hidden: true }))}>
-            <EyeOff size={13} /> Ẩn
-          </button>
-        )}
+        <button type="button" className="tbtn" title="Ẩn khối này (có thể hiện lại)" aria-label="Ẩn khối" onClick={() => upd((x) => ({ ...x, hidden: true }))}>
+          <EyeOff size={13} />
+        </button>
 
         <button type="button" className="tbtn" aria-label="Nhân bản" title="Nhân bản (Ctrl+D)" onClick={() => c.dup(b.id)}><Copy size={14} /></button>
         <button type="button" className="tbtn !text-rose-600" aria-label="Xóa (Delete / Backspace)" title="Xóa (Delete / Backspace)" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>

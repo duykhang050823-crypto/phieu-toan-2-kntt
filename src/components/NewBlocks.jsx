@@ -9,6 +9,7 @@ import { calcVertical, evalExpr } from '../lib/math'
    ============================================================ */
 const CHAIN_STYLES = [
   ['train', 'Toa tàu'],
+  ['caterpillar', 'Con sâu'],
   ['lotus', 'Lá sen'],
   ['sprout', 'Hạt mầm'],
 ]
@@ -22,6 +23,30 @@ export function ChainBlock({ b, upd, show, lineArt, isTargetSelected, selectTarg
   }
 
   const renderNode = (content, idx) => {
+    if (style === 'caterpillar') {
+      return (
+        <div className="relative flex flex-col items-center">
+          {idx === 0 && (
+            <div className="mb-0.5 flex gap-2">
+              <span className="inline-block h-2 w-0.5 -rotate-12 bg-emerald-800" />
+              <span className="inline-block h-2 w-0.5 rotate-12 bg-emerald-800" />
+            </div>
+          )}
+          <div className="flex items-center justify-center rounded-full border-2 font-head font-extrabold"
+            style={{
+              width: '3.1em', height: '3.1em',
+              borderColor: lineArt ? '#111' : idx === 0 ? '#15803d' : '#16a34a',
+              background: lineArt ? '#fff' : idx === 0 ? '#86efac' : idx % 2 === 1 ? '#dcfce7' : '#fef9c3',
+            }}>
+            {content}
+          </div>
+          <div className="mt-0.5 flex gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-800" />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-800" />
+          </div>
+        </div>
+      )
+    }
     if (style === 'lotus') {
       return (
         <div className="relative flex items-center justify-center" style={{ width: '4.4em', height: '3.2em' }}>
@@ -121,8 +146,9 @@ export function ChainBlock({ b, upd, show, lineArt, isTargetSelected, selectTarg
    2. MÊ CUNG TÌM ĐƯỜNG (Math Maze 3x3 hoặc 4x4)
    ============================================================ */
 const MAZE_THEMES = {
+  bee: { start: 'bee', end: 'flower', label: 'Ong → Hoa' },
+  rabbit: { start: 'rabbit', end: 'carrot', label: 'Thỏ → Cà rốt' },
   mouse: { start: 'mouse', end: 'cheese', label: 'Chuột → Pho mát' },
-  bee: { start: 'bee', end: 'beehive', label: 'Ong → Tổ ong' },
   seahorse: { start: 'seahorse', end: 'starfish', label: 'Cá ngựa → Sao biển' },
 }
 
@@ -219,12 +245,34 @@ export function MazeBlock({ b, upd, show, lineArt, isTargetSelected, selectTarge
 const COLOR_SHAPES = [
   ['apple', 'Quả táo'],
   ['flower', 'Bông hoa'],
+  ['butterfly', 'Con bướm'],
+  ['rocket', 'Tên lửa'],
   ['kite', 'Cánh diều'],
   ['ball', 'Quả bóng'],
 ]
 
 function ColorShapeSvg({ shape, fill }) {
   const stroke = '#1f2937'
+  if (shape === 'butterfly') {
+    return (
+      <svg viewBox="0 0 100 96" className="h-full w-full" aria-hidden="true">
+        <ellipse cx="30" cy="36" rx="22" ry="18" fill={fill} stroke={stroke} strokeWidth="2.2" transform="rotate(-18 30 36)" />
+        <ellipse cx="70" cy="36" rx="22" ry="18" fill={fill} stroke={stroke} strokeWidth="2.2" transform="rotate(18 70 36)" />
+        <ellipse cx="34" cy="64" rx="16" ry="13" fill={fill} stroke={stroke} strokeWidth="2.2" transform="rotate(16 34 64)" />
+        <ellipse cx="66" cy="64" rx="16" ry="13" fill={fill} stroke={stroke} strokeWidth="2.2" transform="rotate(-16 66 64)" />
+        <rect x="46" y="24" width="8" height="48" rx="4" fill="#fff" stroke={stroke} strokeWidth="2" />
+      </svg>
+    )
+  }
+  if (shape === 'rocket') {
+    return (
+      <svg viewBox="0 0 100 96" className="h-full w-full" aria-hidden="true">
+        <path d="M50 8c18 14 24 34 24 58H26c0-24 6-44 24-58z" fill={fill} stroke={stroke} strokeWidth="2.4" />
+        <path d="M26 48l-14 16h14M74 48l14 16H74" fill={fill} stroke={stroke} strokeWidth="2.2" />
+        <path d="M40 66c4 14 10 22 10 22s6-8 10-22z" fill="#fff" stroke={stroke} strokeWidth="2" />
+      </svg>
+    )
+  }
   if (shape === 'flower') {
     return (
       <svg viewBox="0 0 100 96" className="h-full w-full" aria-hidden="true">

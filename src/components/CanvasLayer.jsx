@@ -1,8 +1,10 @@
 import React, { useRef } from 'react'
-import { Lock, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, EyeOff, Lock, RotateCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer from './MathVisualizers'
+import { STICKER_MAP, Sticker60Svg } from './Stickers60'
+import { DecorativeShapeContent, NEW_SHAPE_IDS } from './DecorativeShapes'
 
 const HANDLES = [
   { id: 'nw', cls: '-left-1.5 -top-1.5 cursor-nwse-resize' },
@@ -71,7 +73,7 @@ function computeSnap(rect, others, sheetW, sheetH) {
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects,
-  onSelect, onChange, onGuides, onDelete, children,
+  onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, children,
 }) {
   const boxRef = useRef(null)
 
@@ -186,18 +188,31 @@ export function CanvasBox({
 
       {selected && (
         <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
-          {onDelete && (
-            <button
-              type="button"
+          {/* Thanh công cụ nổi 5 nút: Đưa lên, Đưa xuống, Ẩn, Nhân bản, Xóa */}
+          {(onLayer || onHide || onDuplicate || onDelete) && (
+            <div
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); onDelete() }}
-              title="Xóa (Delete / Backspace)"
-              aria-label="Xóa (Delete / Backspace)"
-              className="pointer-events-auto absolute -right-3 -top-8 z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-rose-300 bg-white text-rose-600 shadow-md transition-colors hover:border-rose-500 hover:bg-rose-600 hover:text-white"
+              onClick={(e) => e.stopPropagation()}
+              className="pointer-events-auto absolute -top-9 right-0 z-50 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow-lg"
+              style={{ fontSize: '11px' }}
             >
-              <Trash2 size={12} />
-            </button>
+              {onLayer && (
+                <>
+                  <button type="button" onClick={() => onLayer(1)} title="Đưa lên lớp trên" aria-label="Đưa lên lớp trên" className="tbtn !h-6 !w-6"><ArrowUp size={13} /></button>
+                  <button type="button" onClick={() => onLayer(-1)} title="Đưa xuống lớp dưới" aria-label="Đưa xuống lớp dưới" className="tbtn !h-6 !w-6"><ArrowDown size={13} /></button>
+                </>
+              )}
+              {onHide && (
+                <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6"><EyeOff size={13} /></button>
+              )}
+              {onDuplicate && (
+                <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6"><Copy size={13} /></button>
+              )}
+              {onDelete && (
+                <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="tbtn !h-6 !w-6 !text-rose-600 hover:!bg-rose-50"><Trash2 size={13} /></button>
+              )}
+            </div>
           )}
           {item.locked ? (
             <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow">
@@ -263,6 +278,7 @@ export function CanvasItemContent({ item, onUpdate, lineArt }) {
   }
 
   if (item.kind === 'sticker') {
+    const isNew60 = Boolean(STICKER_MAP[item.icon])
     return (
       <div
         className="flex h-full w-full items-center justify-center border-0 bg-transparent shadow-none"
@@ -271,7 +287,9 @@ export function CanvasItemContent({ item, onUpdate, lineArt }) {
           filter: 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
         }}
       >
-        <Icon name={item.icon} size="100%" lineArt={lineArt} />
+        {isNew60
+          ? <Sticker60Svg id={item.icon} size="100%" lineArt={lineArt} />
+          : <Icon name={item.icon} size="100%" lineArt={lineArt} />}
       </div>
     )
   }
@@ -285,6 +303,9 @@ export function CanvasItemContent({ item, onUpdate, lineArt }) {
   }
 
   if (item.kind === 'shape') {
+    if (NEW_SHAPE_IDS.has(item.shape)) {
+      return <DecorativeShapeContent item={item} onUpdate={onUpdate} lineArt={lineArt} boxStyle={boxStyle} />
+    }
     if (item.shape === 'ribbon') {
       return (
         <div className="relative flex h-full w-full items-center justify-center" style={{ opacity: st.opacity ?? 1 }}>

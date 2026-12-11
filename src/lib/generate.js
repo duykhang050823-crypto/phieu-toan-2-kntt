@@ -711,12 +711,63 @@ export function newBlockOfType(type, meta) {
     case 'compare': return compareBlock(rng, pp, 4)
     case 'truefalse': return tfBlock(rng, pp, 3)
     case 'match': return matchBlock(rng, pp)
-    case 'chain': return chainBlock(rng.pick(['train', 'lotus', 'sprout']), rng.int(12, 35), [{ op: '+ 8' }, { op: '− 6' }, { op: '+ 15' }])
-    case 'maze': return mazeBlock({ mazeTheme: rng.pick(['mouse', 'bee', 'seahorse']) })
-    case 'colorby': return colorByBlock({ shape: rng.pick(['apple', 'flower', 'kite', 'ball']) })
+    case 'chain': return chainBlock(rng.pick(['train', 'caterpillar', 'lotus', 'sprout']), rng.int(12, 35), [{ op: '+ 8' }, { op: '− 6' }, { op: '+ 15' }])
+    case 'maze': return mazeBlock({ mazeTheme: rng.pick(['bee', 'rabbit', 'mouse', 'seahorse']) })
+    case 'colorby': return colorByBlock({ shape: rng.pick(['apple', 'flower', 'butterfly', 'rocket', 'kite', 'ball']) })
     case 'spotfix': return spotFixBlock()
     case 'measure': return measureBlock()
     case 'mcq': return mcqBlock({ shape: rng.pick(['cloud', 'star', 'leaf']) })
+    case 'mathHouse': return {
+      id: uid(), type: 'mathHouse', prompt: 'Điền số thích hợp vào các ô cửa sổ của Ngôi nhà tách – gộp:', icon: 'barn',
+      houses: [
+        { total: 14, rows: [{ left: '8', right: '', blank: 'right' }, { left: '', right: '5', blank: 'left' }, { left: '7', right: '', blank: 'right' }] },
+        { total: 20, rows: [{ left: '12', right: '', blank: 'right' }, { left: '', right: '9', blank: 'left' }, { left: '15', right: '', blank: 'right' }] },
+      ],
+    }
+    case 'mathFlower': return {
+      id: uid(), type: 'mathFlower', prompt: 'Tính nhẩm rồi viết kết quả vào ô trống quanh bông hoa:', icon: 'flower',
+      coreOp: '× 2', petals: ['3', '5', '7', '8', '9', '4'],
+    }
+    case 'addPyramid': return {
+      id: uid(), type: 'addPyramid', prompt: 'Điền số vào viên gạch còn trống (số ở trên bằng tổng 2 số ngay bên dưới):', icon: 'cube',
+      pyramids: [
+        { base: [6, 8, 5], hide: [3, 4, 5] },
+        { base: [12, 9, 11], hide: [4, 5] },
+      ],
+    }
+    case 'balanceCompare': return {
+      id: uid(), type: 'balanceCompare', prompt: 'Điền dấu >, <, = thích hợp vào hình tròn ở trụ cân:', icon: 'apple',
+      items: [
+        { left: '8 + 7', right: '16', unit: '' },
+        { left: '12 + 5', right: '20 − 3', unit: 'kg' },
+      ],
+    }
+    case 'pictoChart': return {
+      id: uid(), type: 'pictoChart', prompt: 'Đếm số hình trong bảng kiểm đếm rồi trả lời câu hỏi:', icon: 'star',
+      cols: [
+        { icon: 'apple', label: 'Táo', count: 5 },
+        { icon: 'carrot', label: 'Cà rốt', count: 3 },
+        { icon: 'flower', label: 'Hoa', count: 6 },
+        { icon: 'star', label: 'Sao', count: 4 },
+      ],
+    }
+    case 'probabilityBox': return {
+      id: uid(), type: 'probabilityBox', prompt: 'Quan sát hộp bi rồi khoanh vào từ đúng (Chắc chắn / Có thể / Không thể):', icon: 'box',
+      balls: [
+        { color: '#ef4444', label: 'đỏ' }, { color: '#ef4444', label: 'đỏ' }, { color: '#ef4444', label: 'đỏ' },
+        { color: '#3b82f6', label: 'xanh' }, { color: '#3b82f6', label: 'xanh' },
+      ],
+      statements: [
+        { text: 'Lấy được viên bi màu đỏ.', ans: 1 },
+        { text: 'Lấy được viên bi màu vàng.', ans: 2 },
+        { text: 'Lấy được viên bi màu đỏ hoặc xanh.', ans: 0 },
+      ],
+    }
+    case 'geoClockCard': return {
+      id: uid(), type: 'geoClockCard', prompt: 'Tính độ dài đường gấp khúc ABCD (hoặc xem đồng hồ):', icon: 'pencil',
+      cardMode: 'polyline', segs: [4, 5, 3], unit: 'cm',
+      clocks: [{ hour: 7, minute: 0 }, { hour: 9, minute: 30 }],
+    }
     case 'selfeval': return selfEvalBlock()
     case 'praise': return praiseBlock()
     case 'footer': return footerBlock()

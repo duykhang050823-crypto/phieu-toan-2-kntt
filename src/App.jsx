@@ -386,35 +386,47 @@ export default function App() {
     }
   }
 
+  const handleLayerTarget = useCallback((target, delta) => {
+    if (!target) return
+    if (target.kind === 'block') {
+      const pg = pages.find((p) => p.id === target.pageId)
+      const b = pg?.blocks.find((x) => x.id === target.id)
+      onUpdateBlockBox(target.pageId, target.id, { z: Math.max(1, (b?.box?.z ?? 20) + delta) })
+    } else {
+      updateCanvasItem(target.pageId, target.id, (c) => ({ ...c, z: Math.max(20, (c.z ?? 30) + delta) }))
+    }
+  }, [pages, onUpdateBlockBox, updateCanvasItem])
+
+  const handleDuplicateTarget = useCallback((target) => {
+    if (!target) return
+    const pg = pages.find((p) => p.id === target.pageId)
+    if (!pg) return
+    if (target.kind === 'block') {
+      const idx = pg.blocks.findIndex((b) => b.id === target.id)
+      if (idx < 0) return
+      const copy = JSON.parse(JSON.stringify(pg.blocks[idx]))
+      copy.id = uid()
+      if (copy.box) { copy.box.x += 20; copy.box.y += 20; copy.box.z = (copy.box.z || 20) + 1 }
+      updatePage(pg.id, (p) => ({ ...p, blocks: [...p.blocks.slice(0, idx + 1), copy, ...p.blocks.slice(idx + 1)] }))
+      setSelected({ id: copy.id, kind: 'block', targetType: 'block', pageId: pg.id })
+    } else {
+      const orig = (pg.canvasItems || []).find((c) => c.id === target.id)
+      if (!orig) return
+      const copy = { ...JSON.parse(JSON.stringify(orig)), id: uid(), x: orig.x + 20, y: orig.y + 20, z: Math.max(20, (orig.z || 30) + 1) }
+      updatePage(pg.id, (p) => ({ ...p, canvasItems: [...(p.canvasItems || []), copy] }))
+      setSelected({ id: copy.id, kind: 'canvas', targetType: 'canvas', pageId: pg.id })
+    }
+  }, [pages, updatePage, setSelected])
+
   const handleToolbarLayer = (delta) => {
     if (!selectedObj) return
-    if (selected.kind === 'block') {
-      onUpdateBlockBox(selected.pageId, selected.id, { z: Math.max(1, (selectedObj.raw.box?.z ?? 15) + delta) })
-    } else {
-      updateCanvasItem(selected.pageId, selected.id, (c) => ({ ...c, z: Math.max(1, (c.z ?? 20) + delta) }))
-    }
+    handleLayerTarget(selected, delta)
   }
 
   const handleDuplicateSelected = useCallback(() => {
     if (!selected) return
-    const pg = pages.find((p) => p.id === selected.pageId)
-    if (!pg) return
-    if (selected.kind === 'block') {
-      const idx = pg.blocks.findIndex((b) => b.id === selected.id)
-      if (idx < 0) return
-      const copy = JSON.parse(JSON.stringify(pg.blocks[idx]))
-      copy.id = uid()
-      if (copy.box) { copy.box.x += 20; copy.box.y += 20; copy.box.z = (copy.box.z || 15) + 1 }
-      updatePage(pg.id, (p) => ({ ...p, blocks: [...p.blocks.slice(0, idx + 1), copy, ...p.blocks.slice(idx + 1)] }))
-      setSelected({ id: copy.id, kind: 'block', pageId: pg.id })
-    } else {
-      const orig = (pg.canvasItems || []).find((c) => c.id === selected.id)
-      if (!orig) return
-      const copy = { ...JSON.parse(JSON.stringify(orig)), id: uid(), x: orig.x + 20, y: orig.y + 20, z: (orig.z || 20) + 1 }
-      updatePage(pg.id, (p) => ({ ...p, canvasItems: [...(p.canvasItems || []), copy] }))
-      setSelected({ id: copy.id, kind: 'canvas', pageId: pg.id })
-    }
-  }, [selected, pages, updatePage])
+    handleDuplicateTarget(selected)
+  }, [selected, handleDuplicateTarget])
 
   const unlockTargets = useCallback((items) => {
     if (!items?.length) return
@@ -594,6 +606,26 @@ export default function App() {
               const nextCells = (nb.cells || []).map((val, i) => (subIdxSet.has(i) ? '' : val))
               const nextPath = (nb.path || []).filter((i) => !subIdxSet.has(i))
               nb = { ...nb, cells: nextCells, path: nextPath }
+            } else if (nb.type === 'mathHouse' && Array.isArray(nb.houses)) {
+              const next = nb.houses.filter((_, i) => !subIdxSet.has(i))
+              if (next.length === 0) return acc
+              nb = { ...nb, houses: next }
+            } else if (nb.type === 'mathFlower' && Array.isArray(nb.petals)) {
+              const next = nb.petals.filter((_, i) => !subIdxSet.has(i))
+              if (next.length === 0) return acc
+              nb = { ...nb, petals: next }
+            } else if (nb.type === 'addPyramid' && Array.isArray(nb.pyramids)) {
+              const next = nb.pyramids.filter((_, i) => !subIdxSet.has(i))
+              if (next.length === 0) return acc
+              nb = { ...nb, pyramids: next }
+            } else if (nb.type === 'pictoChart' && Array.isArray(nb.cols)) {
+              const next = nb.cols.filter((_, i) => !subIdxSet.has(i))
+              if (next.length === 0) return acc
+              nb = { ...nb, cols: next }
+            } else if (nb.type === 'probabilityBox' && Array.isArray(nb.statements)) {
+              const next = nb.statements.filter((_, i) => !subIdxSet.has(i))
+              if (next.length === 0) return acc
+              nb = { ...nb, statements: next }
             } else if (Array.isArray(nb.items)) {
               const nextItems = nb.items.filter((_, i) => !subIdxSet.has(i))
               if (nextItems.length === 0) return acc
@@ -1164,6 +1196,8 @@ export default function App() {
                   selectedItems={selectedItems}
                   onSelect={setSelected}
                   onDeleteTarget={(t) => deleteTargets([t])}
+                  onDuplicateTarget={handleDuplicateTarget}
+                  onLayerTarget={handleLayerTarget}
                   onUpdateBlockBox={onUpdateBlockBox}
                   onUpdateCanvasItem={updateCanvasItem}
                   registerPageRef={registerPageRef}
