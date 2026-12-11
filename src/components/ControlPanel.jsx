@@ -143,8 +143,8 @@ export default function ControlPanel({
 
   return (
     <div className="flex h-full">
-      {/* Thanh Icon dọc màu tối kiểu Canva — luôn hiển thị cố định */}
-      <nav aria-label="Danh mục công cụ" className="z-20 flex w-[74px] flex-none flex-col items-center gap-1 border-r border-slate-800 bg-slate-900 py-3 text-slate-300">
+      {/* Thanh Icon dọc kiểu Light Studio — sắc nét với thanh chỉ báo màu ngọc */}
+      <nav aria-label="Danh mục công cụ" className="z-20 flex w-[74px] flex-none flex-col items-center gap-1.5 border-r border-slate-200 bg-white py-3 text-slate-500">
         {TABS.map(({ id, label: lb, icon: I }) => {
           const on = tab === id
           return (
@@ -153,15 +153,18 @@ export default function ControlPanel({
               type="button"
               title={drawerOpen && on ? `${lb} (bấm lại để thu gọn)` : lb}
               onClick={() => handleRailClick(id)}
-              className={`flex w-[62px] cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition-colors ${
+              className={`relative flex w-[60px] cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition-all ${
                 on && drawerOpen
-                  ? 'bg-amber-500 text-white shadow'
+                  ? 'bg-teal-50 text-teal-700 shadow-xs ring-1 ring-teal-200/80'
                   : on && !drawerOpen
-                    ? 'bg-slate-800 text-amber-400 hover:bg-slate-700 hover:text-amber-300'
-                    : 'hover:bg-slate-800 hover:text-white'
+                    ? 'bg-slate-100 text-teal-700 hover:bg-teal-50'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <I size={19} />
+              {on && drawerOpen && (
+                <span className="absolute -left-[7px] top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-teal-600" />
+              )}
+              <I size={19} strokeWidth={on && drawerOpen ? 2.2 : 1.85} />
               <span className="text-center leading-tight">{lb}</span>
             </button>
           )
@@ -349,7 +352,7 @@ export default function ControlPanel({
               </div>
 
               {/* 3 nhóm thẻ lọc (sub-tabs) */}
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-100/90 p-1">
                 {ELEM_SUBTABS.map((st) => {
                   const active = elemSubTab === st.id
                   return (
@@ -357,8 +360,8 @@ export default function ControlPanel({
                       key={st.id}
                       type="button"
                       onClick={() => setElemSubTab(st.id)}
-                      className={`cursor-pointer rounded-lg px-1.5 py-1.5 text-[11px] font-extrabold leading-tight transition-colors ${
-                        active ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      className={`cursor-pointer rounded-lg px-1.5 py-1.5 text-[11px] font-bold leading-tight transition-all ${
+                        active ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {st.label}
@@ -458,7 +461,7 @@ export default function ControlPanel({
                               key={sh.shape}
                               type="button"
                               onClick={() => onAddCanvas({ kind: 'shape', shape: sh.shape, w: sh.w, h: sh.h, text: sh.text })}
-                              className="min-h-[40px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:border-blue-400 hover:bg-blue-50"
+                              className="min-h-[42px] cursor-pointer rounded-xl border border-slate-200/90 bg-white px-2.5 py-1.5 text-left text-xs font-bold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-teal-300 hover:bg-teal-50/40 hover:shadow-md"
                             >
                               + {sh.name}
                             </button>
@@ -534,27 +537,27 @@ export default function ControlPanel({
                         key={cat.id}
                         type="button"
                         onClick={() => setStickerCat(cat.id)}
-                        className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition-colors ${
+                        className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-all ${
                           stickerCat === cat.id
-                            ? 'border-amber-500 bg-amber-500 text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300 hover:bg-amber-50'
+                            ? 'border-teal-600 bg-teal-600 text-white shadow-xs'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-teal-300 hover:bg-teal-50'
                         }`}
                       >
                         {cat.label}
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {filteredStickers.map((stk) => (
                       <button
                         key={stk.id}
                         type="button"
                         title={stk.name}
                         onClick={() => onAddCanvas({ kind: 'sticker', icon: stk.id, w: 78, h: 78 })}
-                        className="flex h-16 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50/70 p-1 transition-colors hover:border-amber-400 hover:bg-amber-50"
+                        className="flex h-[68px] cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-teal-300 hover:bg-teal-50/40 hover:shadow-md"
                       >
                         <Sticker60Svg id={stk.id} size="34px" />
-                        <span className="mt-0.5 max-w-full truncate text-[9px] font-bold text-slate-600">{stk.name}</span>
+                        <span className="mt-1 max-w-full truncate text-[9px] font-bold text-slate-600">{stk.name}</span>
                       </button>
                     ))}
                   </div>

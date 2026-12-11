@@ -283,18 +283,21 @@ export default function SheetPreview({
 
   return (
     <div className={`page-wrapper mb-8 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>
-      {/* Thanh điều khiển trang kiểu Canva (ẩn khi in) */}
+      {/* Thanh điều khiển trang kiểu Studio gọn nhẹ (ẩn khi in & chụp ảnh) */}
       <div
-        className={`no-print mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs shadow-xs ${isActive ? 'border-amber-400 bg-white' : 'border-slate-300 bg-slate-100/90'}`}
+        data-html2canvas-ignore="true"
+        className={`no-print print:hidden mb-2.5 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs backdrop-blur-sm transition-colors ${isActive ? 'border-teal-300/80 bg-white/95 shadow-xs' : 'border-slate-200/90 bg-white/75'}`}
         style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
         onMouseDown={onActivate}
       >
-        <div className="flex items-center gap-2 font-extrabold text-slate-700">
-          <span className="rounded-md bg-slate-800 px-2 py-0.5 text-white">Trang {pageIndex + 1}/{totalPages}</span>
-          <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="text-slate-800" />
+        <div className="flex items-center gap-2 font-bold text-slate-700">
+          <span className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${isActive ? 'bg-teal-600 text-white' : 'bg-slate-700 text-white'}`}>
+            Trang {pageIndex + 1}/{totalPages}
+          </span>
+          <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="font-semibold text-slate-800" />
           {(page.forceAnswer || page.isAnswerSheet) && (
-            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
-              Trang Đáp án GV · Tự động đồng bộ
+            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+              Đáp án GV · Đồng bộ
             </span>
           )}
         </div>
@@ -332,6 +335,7 @@ export default function SheetPreview({
       </div>
 
       <SheetCtx.Provider value={enrichedCtx}>
+        <div className={`paper-shell ${isActive ? 'is-active-paper' : ''}`}>
         <div
           ref={bindRef}
           data-page-id={page.id}
@@ -344,7 +348,7 @@ export default function SheetPreview({
             }
             onSelect(null)
           }}
-          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isTargetSelected('bgLayer', 'bgLayer') ? 'ring-2 ring-blue-600' : isActive ? 'ring-2 ring-amber-400/70' : ''}`}
+          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isTargetSelected('bgLayer', 'bgLayer') ? 'ring-2 ring-blue-600' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
             minHeight: land ? '210mm' : '297mm',
@@ -565,7 +569,7 @@ export default function SheetPreview({
 
           {/* Đường cắt trang A4 trực quan + 2 nút 1-click xử lý tràn */}
           {!freeform && isOver && (
-            <div className="no-print absolute left-0 right-0 z-40 border-t-2 border-dashed border-rose-500" style={{ top: `${sheetH}px`, fontSize: '12px' }}>
+            <div data-html2canvas-ignore="true" className="no-print print:hidden absolute left-0 right-0 z-40 border-t-2 border-dashed border-rose-500" style={{ top: `${sheetH}px`, fontSize: '12px' }}>
               <div className="absolute right-3 -top-4 flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-2.5 py-1 shadow-lg">
                 <span className="font-extrabold text-rose-600">Vượt khổ A4</span>
                 <button type="button" onClick={onFitOnePage}
@@ -633,13 +637,13 @@ export default function SheetPreview({
 
           {/* Thanh khôi phục các thành phần tự do đang bị ẩn (ẩn khi in) */}
           {canvasItems.some((item) => item.hidden) && (
-            <div className="no-print absolute bottom-2 left-3 z-40 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow">
+            <div data-html2canvas-ignore="true" className="no-print print:hidden absolute bottom-2 left-3 z-40 flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-600 shadow-md backdrop-blur-sm">
               <span>Đang ẩn {canvasItems.filter((c) => c.hidden).length} thành phần</span>
               <button
                 type="button"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => canvasItems.filter((c) => c.hidden).forEach((c) => onUpdateCanvasItem(page.id, c.id, (x) => ({ ...x, hidden: false })))}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-900 hover:bg-amber-100"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-teal-800 hover:bg-teal-100"
               >
                 <Eye size={12} /> Hiện lại tất cả
               </button>
@@ -647,6 +651,7 @@ export default function SheetPreview({
           )}
 
           <AlignmentGuides guides={guides} />
+        </div>
         </div>
       </SheetCtx.Provider>
     </div>

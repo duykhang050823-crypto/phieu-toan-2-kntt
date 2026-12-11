@@ -60,8 +60,8 @@ export default function CanvaToolbar({ selected, selectedCount = 0, onStyle, onL
     : label || (kind === 'block' ? 'Khối bài tập' : kind === 'text' ? 'Văn bản' : kind === 'sticker' ? 'Sticker' : kind === 'image' ? 'Hình ảnh' : kind === 'mathviz' ? 'Đồ họa toán' : 'Hình khối')
 
   return (
-    <div className="no-print flex h-12 flex-none items-center gap-1 overflow-visible border-b border-blue-200 bg-blue-50/80 px-3 text-xs">
-      <span className="mr-1 flex-none rounded-md bg-blue-700 px-2 py-1 text-[11px] font-extrabold text-white">
+    <div data-html2canvas-ignore="true" className="no-print print:hidden flex h-12 flex-none items-center gap-1 overflow-visible border-b border-slate-200 bg-slate-50/90 px-3.5 text-xs backdrop-blur-sm">
+      <span className="mr-1 flex-none rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs">
         {badgeText}
       </span>
 

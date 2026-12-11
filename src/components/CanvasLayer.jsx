@@ -187,35 +187,42 @@ export function CanvasBox({
       {children}
 
       {selected && (
-        <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
-          {/* Thanh công cụ nổi 5 nút: Đưa lên, Đưa xuống, Ẩn, Nhân bản, Xóa */}
+        <div
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden pointer-events-none absolute inset-0 rounded border-[1.5px] border-blue-500 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]"
+        >
+          {/* Thanh công cụ nổi 5 nút dạng viên thuốc Studio: Đưa lên, Đưa xuống, Ẩn, Nhân bản | Xóa */}
           {(onLayer || onHide || onDuplicate || onDelete) && (
             <div
+              data-html2canvas-ignore="true"
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="pointer-events-auto absolute -top-9 right-0 z-50 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow-lg"
+              className="pointer-events-auto absolute -top-10 right-0 z-50 flex items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-0.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.18)] backdrop-blur-md"
               style={{ fontSize: '11px' }}
             >
               {onLayer && (
                 <>
-                  <button type="button" onClick={() => onLayer(1)} title="Đưa lên lớp trên" aria-label="Đưa lên lớp trên" className="tbtn !h-6 !w-6"><ArrowUp size={13} /></button>
-                  <button type="button" onClick={() => onLayer(-1)} title="Đưa xuống lớp dưới" aria-label="Đưa xuống lớp dưới" className="tbtn !h-6 !w-6"><ArrowDown size={13} /></button>
+                  <button type="button" onClick={() => onLayer(1)} title="Đưa lên lớp trên" aria-label="Đưa lên lớp trên" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowUp size={13} /></button>
+                  <button type="button" onClick={() => onLayer(-1)} title="Đưa xuống lớp dưới" aria-label="Đưa xuống lớp dưới" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowDown size={13} /></button>
                 </>
               )}
               {onHide && (
-                <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6"><EyeOff size={13} /></button>
+                <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><EyeOff size={13} /></button>
               )}
               {onDuplicate && (
-                <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6"><Copy size={13} /></button>
+                <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><Copy size={13} /></button>
               )}
               {onDelete && (
-                <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="tbtn !h-6 !w-6 !text-rose-600 hover:!bg-rose-50"><Trash2 size={13} /></button>
+                <>
+                  <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                  <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="tbtn !h-6 !w-6 !rounded-full !text-rose-600 hover:!bg-rose-50"><Trash2 size={13} /></button>
+                </>
               )}
             </div>
           )}
           {item.locked ? (
-            <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow">
+            <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm">
               <Lock size={11} />
             </span>
           ) : (
@@ -227,9 +234,11 @@ export function CanvasBox({
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
                   onPointerDown={startResize(h.id)}
-                  className={`pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-blue-600 bg-white shadow ${h.cls}`}
+                  className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-blue-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
                 />
               ))}
+              {/* Đường nối mảnh + nút tròn xoay thanh lịch */}
+              <span className="pointer-events-none absolute -bottom-3.5 left-1/2 h-3.5 w-px -translate-x-1/2 bg-blue-400" />
               <button
                 type="button"
                 data-rotate-handle="true"
@@ -238,7 +247,7 @@ export function CanvasBox({
                 onPointerDown={startRotate}
                 title="Xoay phần tử"
                 aria-label="Xoay phần tử"
-                className="pointer-events-auto absolute -bottom-8 left-1/2 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-blue-500 bg-white text-blue-600 shadow hover:bg-blue-50"
+                className="pointer-events-auto absolute -bottom-9 left-1/2 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-blue-500 bg-white text-blue-600 shadow-sm transition-colors hover:bg-blue-50 active:cursor-grabbing"
               >
                 <RotateCw size={12} />
               </button>
