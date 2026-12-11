@@ -379,6 +379,8 @@ export default function MathVisualizer({ item, onUpdate, lineArt }) {
 
       <button
         type="button"
+        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
         title="Chỉnh thông số hình Toán học"
         className="no-print absolute -top-7 left-0 hidden cursor-pointer items-center gap-1 rounded-lg border border-blue-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-blue-700 shadow group-hover/viz:inline-flex"
@@ -388,6 +390,7 @@ export default function MathVisualizer({ item, onUpdate, lineArt }) {
 
       {open && (
         <div
+          onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
           className="no-print absolute left-0 top-full z-50 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-3 text-slate-800 shadow-2xl"
           style={{ fontSize: '12px' }}

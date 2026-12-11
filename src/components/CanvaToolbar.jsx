@@ -36,7 +36,7 @@ const IBtn = ({ active, title, onClick, children, danger }) => (
 )
 
 // Thanh công cụ ngữ cảnh 1 dòng duy nhất (chiều cao cố định 48px, Progressive Disclosure)
-export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, onToggleLock, onDelete }) {
+export default function CanvaToolbar({ selected, selectedCount = 0, onStyle, onLayer, onDuplicate, onToggleLock, onDelete }) {
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef(null)
 
@@ -49,18 +49,33 @@ export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, 
   }, [popOpen])
 
   if (!selected) return null
-  const { kind, style = {}, locked } = selected
+  const { kind, targetType, style = {}, locked, label } = selected
+  const isRichStylable = kind === 'block' || kind === 'text' || kind === 'sticker' || kind === 'image' || kind === 'shape' || kind === 'mathviz'
   const hasText = kind === 'block' || kind === 'text' || (kind === 'shape' && ['ribbon', 'titleFrame', 'summaryBox'].includes(selected.shape))
-  const hasBox = kind !== 'sticker'
+  const hasBox = isRichStylable && kind !== 'sticker'
   const fs = style.fontSize || 15.5
+
+  const badgeText = selectedCount > 1
+    ? `Đã chọn ${selectedCount} đối tượng`
+    : label || (kind === 'block' ? 'Khối bài tập' : kind === 'text' ? 'Văn bản' : kind === 'sticker' ? 'Sticker' : kind === 'image' ? 'Hình ảnh' : kind === 'mathviz' ? 'Đồ họa toán' : 'Hình khối')
 
   return (
     <div className="no-print flex h-12 flex-none items-center gap-1 overflow-visible border-b border-blue-200 bg-blue-50/80 px-3 text-xs">
       <span className="mr-1 flex-none rounded-md bg-blue-700 px-2 py-1 text-[11px] font-extrabold text-white">
-        {kind === 'block' ? 'Khối bài tập' : kind === 'text' ? 'Văn bản' : kind === 'sticker' ? 'Sticker' : kind === 'image' ? 'Hình ảnh' : 'Hình khối'}
+        {badgeText}
       </span>
 
-      {hasText && (
+      {!isRichStylable && (
+        <>
+          <span className="text-[11px] font-bold text-slate-600">
+            Bấm <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[10px] font-extrabold text-slate-700">Delete</kbd> hoặc <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[10px] font-extrabold text-slate-700">Backspace</kbd> để xóa chi tiết này · <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[10px] font-extrabold text-slate-700">Ctrl+Z</kbd> để hoàn tác
+          </span>
+          <Sep />
+          <IBtn danger title="Xóa (Delete / Backspace)" onClick={onDelete}><Trash2 size={15} /></IBtn>
+        </>
+      )}
+
+      {isRichStylable && hasText && (
         <>
           <select
             aria-label="Chọn phông chữ tiểu học"
@@ -95,6 +110,8 @@ export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, 
       )}
 
       {/* Popover Nền & Viền (Progressive Disclosure — giữ thanh công cụ đúng 1 dòng 48px) */}
+      {isRichStylable && (
+      <>
       <div ref={popRef} className="relative flex-none">
         <button
           type="button"
@@ -153,7 +170,9 @@ export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, 
       <IBtn active={locked} title={locked ? 'Mở khóa vị trí' : 'Khóa vị trí để không kéo lệch'} onClick={onToggleLock}>
         {locked ? <Lock size={15} /> : <Unlock size={15} />}
       </IBtn>
-      <IBtn danger title="Xóa phần tử (Delete)" onClick={onDelete}><Trash2 size={15} /></IBtn>
+      <IBtn danger title="Xóa (Delete / Backspace)" onClick={onDelete}><Trash2 size={15} /></IBtn>
+      </>
+      )}
     </div>
   )
 }

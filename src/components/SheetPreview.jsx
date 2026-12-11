@@ -4,7 +4,7 @@ import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
-import { AlignmentGuides, CanvasBox, CanvasItemContent } from './CanvasLayer'
+import { AlignmentGuides, CanvasBox, CanvasItemContent, isJustDragged } from './CanvasLayer'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo } from '../data/curriculum'
@@ -33,6 +33,20 @@ const CORNERS = [
   { left: '-1.3em', top: '-1.3em' }, { right: '-1.3em', top: '-1.3em' },
   { left: '-1.3em', bottom: '-1.3em' }, { right: '-1.3em', bottom: '-1.3em' },
 ]
+const CORNER_LABELS = [
+  'Họa tiết góc trên-trái',
+  'Họa tiết góc trên-phải',
+  'Họa tiết góc dưới-trái',
+  'Họa tiết góc dưới-phải',
+]
+
+function blurActiveIfNotEditing(e) {
+  if (!e?.target) return
+  if (e.target.isContentEditable || e.target.closest?.('input, textarea, select, [contenteditable="true"], .is-editing')) return
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    document.activeElement.blur()
+  }
+}
 
 function AddBlock({ onAdd }) {
   const [open, setOpen] = useState(false)
@@ -68,10 +82,10 @@ export default function SheetPreview({
   meta, page, pageIndex, totalPages, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
-  zoom, moveMode, selected, onSelect, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  zoom, moveMode, selected, selectedItems = [], onSelect, onDeleteTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
   printHidden = false, isLastPrintPage = false,
 }) {
-  const { blocks = [], canvasItems = [] } = page
+  const { blocks = [], canvasItems = [], hiddenParts = {} } = page
   const th = THEMES[meta.theme] || THEMES.forest
   const lesson = lessonByNo(meta.lessonNo)
   const goal = GOALS.find((g) => g.id === meta.goal)?.label
@@ -148,14 +162,16 @@ export default function SheetPreview({
   const safeDeco = Array.isArray(meta.deco) && meta.deco.length === 4 ? meta.deco : [...th.deco]
   const setDeco = (i, v) => setMeta({ deco: safeDeco.map((d, j) => (j === i ? v : d)) })
   const subtitle = meta.subtitle ?? `Bài ${lesson.no}: ${lesson.title} · ${goal}`
-  const fStyle = meta.frameBorderStyle || 'auto'
+  const hideFrameBorder = !!hiddenParts.frameBorder
+  const hideBgLayer = !!hiddenParts.bgLayer
+  const fStyle = hideFrameBorder ? 'none' : (meta.frameBorderStyle || 'auto')
   const resolvedBorderId = fStyle === 'auto' ? (th.border || th.frame || 'dashed') : fStyle
-  const borderSpec = PAGE_BORDERS[resolvedBorderId] || null
+  const borderSpec = hideFrameBorder ? null : (PAGE_BORDERS[resolvedBorderId] || null)
   const isBwBorder = borderSpec?.kind === 'lineart'
-  const showBorderGraphic = !lineArt || isBwBorder
+  const showBorderGraphic = !hideFrameBorder && (!lineArt || isBwBorder)
   const borderTile = showBorderGraphic && borderSpec?.img ? borderSpec : null
   const borderCornerImg = showBorderGraphic && borderSpec?.cornerImg ? borderSpec.cornerImg : null
-  const cssBorderStyle = fStyle === 'none' || borderSpec?.cssStyle === 'none'
+  const cssBorderStyle = hideFrameBorder || fStyle === 'none' || borderSpec?.cssStyle === 'none'
     ? 'none'
     : (borderSpec?.cssStyle || (lineArt ? 'dashed' : th.frame || 'dashed'))
   const frameBorderColor = photocopy || isBwBorder ? '#000000' : (meta.frameBorderColor || th.accent)
@@ -187,9 +203,10 @@ export default function SheetPreview({
   }
 
   // Layer 0: Màu nền / Gradient / Ảnh nền
-  const baseColor = lineArt ? '#ffffff' : (meta.paperBg || th.paper || '#ffffff')
-  const bgLayerStyle = { opacity: lineArt ? 1 : (meta.bgOpacity ?? 1) }
-  if (!lineArt) {
+  const baseColor = lineArt || hideBgLayer ? '#ffffff' : (meta.paperBg || th.paper || '#ffffff')
+  const bgLayerStyle = { opacity: lineArt || hideBgLayer ? 1 : (meta.bgOpacity ?? 1) }
+  const hasVisibleBg = !lineArt && !hideBgLayer && (Boolean(meta.bgImage) || meta.bgType === 'gradient' || (baseColor && baseColor.toLowerCase() !== '#ffffff') || (meta.bgPattern && meta.bgPattern !== 'none'))
+  if (!lineArt && !hideBgLayer) {
     if (meta.bgImage) {
       bgLayerStyle.backgroundColor = baseColor
       bgLayerStyle.backgroundImage = `url("${meta.bgImage}")`
@@ -210,12 +227,32 @@ export default function SheetPreview({
     bgLayerStyle.backgroundColor = '#ffffff'
   }
 
-  const pat = !lineArt && meta.bgPattern && meta.bgPattern !== 'none' ? BG_PATTERNS[meta.bgPattern] : null
+  const pat = !lineArt && !hideBgLayer && meta.bgPattern && meta.bgPattern !== 'none' ? BG_PATTERNS[meta.bgPattern] : null
 
   const allRects = [
     ...canvasItems.map((c) => ({ id: c.id, x: c.x, y: c.y, w: c.w, h: c.h })),
     ...(freeform ? blocks.filter((b) => b.box).map((b) => ({ id: b.id, x: b.box.x, y: b.box.y, w: b.box.w, h: b.box.h })) : []),
   ]
+
+  const activeSelections = selectedItems.length > 0 ? selectedItems : (selected ? [selected] : [])
+  const isTargetSelected = (targetType, id, subId) =>
+    activeSelections.some(
+      (s) => s.pageId === page.id && (s.targetType || s.kind) === targetType && s.id === id && (subId === undefined || s.subId === subId),
+    )
+  const isItemSelected = (id, kind) => isTargetSelected(kind, id)
+  const selectedBlockIds = new Set(
+    activeSelections
+      .filter((s) => s.pageId === page.id && (s.targetType || s.kind) === 'block')
+      .map((s) => s.id),
+  )
+
+  const selectTarget = (e, target) => {
+    e?.stopPropagation?.()
+    blurActiveIfNotEditing(e)
+    onActivate?.()
+    const additive = Boolean(e?.shiftKey || e?.ctrlKey || e?.metaKey)
+    onSelect({ pageId: page.id, kind: target.kind || target.targetType, ...target }, { additive })
+  }
 
   const enrichedCtx = {
     ...ctx,
@@ -225,7 +262,10 @@ export default function SheetPreview({
     zoom,
     moveMode,
     selectedId: selected?.pageId === page.id ? selected?.id : null,
-    onSelect: (id, kind) => { onActivate?.(); onSelect(id ? { id, kind, pageId: page.id } : null) },
+    selectedIds: selectedBlockIds,
+    isTargetSelected,
+    selectTarget,
+    onSelect: (id, kind, opts) => { onActivate?.(); onSelect(id ? { id, kind, targetType: kind, pageId: page.id } : null, opts) },
   }
 
   const hPos = meta.headerPos || {}
@@ -288,8 +328,16 @@ export default function SheetPreview({
         <div
           ref={bindRef}
           data-page-id={page.id}
-          onMouseDown={() => { onActivate?.(); onSelect(null) }}
-          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isActive ? 'ring-2 ring-amber-400/70' : ''}`}
+          onMouseDown={(e) => {
+            if (isJustDragged()) return
+            onActivate?.()
+            if (e.target === e.currentTarget && hasVisibleBg) {
+              selectTarget(e, { targetType: 'bgLayer', id: 'bgLayer', label: 'Nền / Họa tiết trang A4' })
+              return
+            }
+            onSelect(null)
+          }}
+          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isTargetSelected('bgLayer', 'bgLayer') ? 'ring-2 ring-blue-600' : isActive ? 'ring-2 ring-amber-400/70' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
             minHeight: land ? '210mm' : '297mm',
@@ -311,7 +359,22 @@ export default function SheetPreview({
 
           <div
             ref={frame}
-            className="frame relative z-10"
+            onMouseDown={(e) => {
+              if (isJustDragged()) return
+              if (e.target !== e.currentTarget) return
+              if (!hideFrameBorder && cssBorderStyle !== 'none') {
+                const r = e.currentTarget.getBoundingClientRect()
+                const edge = 16
+                const nearEdge = (e.clientX - r.left <= edge) || (r.right - e.clientX <= edge) || (e.clientY - r.top <= edge) || (r.bottom - e.clientY <= edge)
+                if (nearEdge) {
+                  selectTarget(e, { targetType: 'frameBorder', id: 'frameBorder', label: 'Khung viền trang A4' })
+                  return
+                }
+              }
+              onActivate?.()
+              onSelect(null)
+            }}
+            className={`frame relative z-10 ${isTargetSelected('frameBorder', 'frameBorder') ? 'ring-2 ring-blue-600 ring-offset-2' : ''}`}
             style={{
               borderColor: frameBorderColor,
               borderStyle: cssBorderStyle,
@@ -329,60 +392,143 @@ export default function SheetPreview({
             )}
             {borderTile && (
               <>
-                <div className="pointer-events-none absolute left-6 right-6 top-0.5 z-0 opacity-90"
-                  style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }} />
-                <div className="pointer-events-none absolute bottom-0.5 left-6 right-6 z-0 opacity-90"
-                  style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }} />
+                <div
+                  onMouseDown={(e) => selectTarget(e, { targetType: 'frameBorder', id: 'frameBorder', label: 'Khung viền trang A4' })}
+                  title="Bấm chọn khung viền (Delete để xóa)"
+                  className="absolute left-6 right-6 top-0.5 z-0 cursor-pointer opacity-90"
+                  style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }}
+                />
+                <div
+                  onMouseDown={(e) => selectTarget(e, { targetType: 'frameBorder', id: 'frameBorder', label: 'Khung viền trang A4' })}
+                  title="Bấm chọn khung viền (Delete để xóa)"
+                  className="absolute bottom-0.5 left-6 right-6 z-0 cursor-pointer opacity-90"
+                  style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }}
+                />
               </>
             )}
-            {borderCornerImg && !meta.showDeco && CORNERS.map((pos, i) => (
-              <img
+            {borderCornerImg && !meta.showDeco && CORNERS.map((pos, i) => !hiddenParts[`corner_${i}`] && (
+              <span
                 key={`bc-${i}`}
-                src={borderCornerImg}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute z-15 h-8 w-8 border-0 bg-transparent p-0 shadow-none"
-                style={{
-                  ...pos,
-                  filter: photocopy
-                    ? 'grayscale(1) contrast(1.8) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9))'
-                    : 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
-                }}
-              />
+                data-corner-index={i}
+                onMouseDown={(e) => selectTarget(e, { targetType: 'corner', id: String(i), label: CORNER_LABELS[i] })}
+                title={`${CORNER_LABELS[i]} (Bấm chọn rồi Delete để xóa)`}
+                className={`sel-item absolute z-15 cursor-pointer ${isTargetSelected('corner', String(i)) ? 'is-sel' : ''}`}
+                style={pos}
+              >
+                <img
+                  src={borderCornerImg}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none h-8 w-8 border-0 bg-transparent p-0 shadow-none"
+                  style={{
+                    filter: photocopy
+                      ? 'grayscale(1) contrast(1.8) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9))'
+                      : 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
+                  }}
+                />
+              </span>
             ))}
 
-            {meta.showDeco && CORNERS.map((pos, i) => (
-              <span key={i} className="deco" style={pos}>
+            {meta.showDeco && CORNERS.map((pos, i) => !hiddenParts[`corner_${i}`] && (
+              <span
+                key={i}
+                data-corner-index={i}
+                onMouseDown={(e) => selectTarget(e, { targetType: 'corner', id: String(i), label: CORNER_LABELS[i] })}
+                title={`${CORNER_LABELS[i]} (Bấm chọn rồi Delete để xóa)`}
+                className={`deco sel-item cursor-pointer ${isTargetSelected('corner', String(i)) ? 'is-sel' : ''}`}
+                style={pos}
+              >
                 <IconSlot name={safeDeco[i]} onChange={(v) => setDeco(i, v)} size="2.4em" lineArt={lineArt} />
               </span>
             ))}
 
             {page.showHeader && (
-              <header className={`relative z-10 mb-3 ${borderTile ? 'mt-3' : ''}`}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
-                  <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
-                    <span>Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" /></span>
-                  </Movable>
-                  <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
-                    <span><Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Thứ ……, ngày ….. tháng ….. năm ………" /></span>
-                  </Movable>
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-6 font-semibold">
-                  <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
-                    <span>Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" /></span>
-                  </Movable>
-                  <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
-                    <span>Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" /></span>
-                  </Movable>
-                </div>
-                <Movable pos={hPos.titleBand} onMove={(p) => setHPos('titleBand', p)} zoom={zoom} moveMode={moveMode}>
-                  <div className="title-band">
-                    <div className="font-head text-[1.42em] font-extrabold leading-tight" style={{ color: 'var(--accent)' }}>
-                      <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
-                    </div>
-                    <div className="font-semibold text-slate-700"><Editable value={subtitle} onCommit={(v) => setMeta({ subtitle: v })} /></div>
+              <header
+                data-header-block="true"
+                onMouseDown={(e) => selectTarget(e, { targetType: 'header', id: 'header', label: 'Khối đầu phiếu' })}
+                className={`sel-item relative z-10 mb-3 ${borderTile ? 'mt-3' : ''} ${isTargetSelected('header', 'header') ? 'is-sel' : ''}`}
+              >
+                {(!hiddenParts.header_school || !hiddenParts.header_date) && (
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
+                    {!hiddenParts.header_school && (
+                      <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
+                        <span
+                          data-header-part="school"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'school', label: 'Dòng Trường' })}
+                          className={`sel-item inline-block px-0.5 ${isTargetSelected('headerPart', 'school') ? 'is-sel' : ''}`}
+                        >
+                          Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" />
+                        </span>
+                      </Movable>
+                    )}
+                    {!hiddenParts.header_date && (
+                      <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
+                        <span
+                          data-header-part="date"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'date', label: 'Dòng Ngày tháng' })}
+                          className={`sel-item inline-block px-0.5 ${isTargetSelected('headerPart', 'date') ? 'is-sel' : ''}`}
+                        >
+                          <Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Thứ ……, ngày ….. tháng ….. năm ………" />
+                        </span>
+                      </Movable>
+                    )}
                   </div>
-                </Movable>
+                )}
+                {(!hiddenParts.header_className || !hiddenParts.header_studentName) && (
+                  <div className="flex flex-wrap items-baseline gap-x-6 font-semibold">
+                    {!hiddenParts.header_className && (
+                      <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
+                        <span
+                          data-header-part="className"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'className', label: 'Dòng Lớp' })}
+                          className={`sel-item inline-block px-0.5 ${isTargetSelected('headerPart', 'className') ? 'is-sel' : ''}`}
+                        >
+                          Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" />
+                        </span>
+                      </Movable>
+                    )}
+                    {!hiddenParts.header_studentName && (
+                      <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
+                        <span
+                          data-header-part="studentName"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'studentName', label: 'Dòng Họ và tên' })}
+                          className={`sel-item inline-block px-0.5 ${isTargetSelected('headerPart', 'studentName') ? 'is-sel' : ''}`}
+                        >
+                          Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" />
+                        </span>
+                      </Movable>
+                    )}
+                  </div>
+                )}
+                {!hiddenParts.header_titleBand && (!hiddenParts.header_title || !hiddenParts.header_subtitle) && (
+                  <Movable pos={hPos.titleBand} onMove={(p) => setHPos('titleBand', p)} zoom={zoom} moveMode={moveMode}>
+                    <div
+                      data-header-part="titleBand"
+                      onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'titleBand', label: 'Khung tiêu đề phiếu' })}
+                      className={`title-band sel-item ${isTargetSelected('headerPart', 'titleBand') ? 'is-sel' : ''}`}
+                    >
+                      {!hiddenParts.header_title && (
+                        <div
+                          data-header-part="title"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'title', label: 'Tiêu đề phiếu' })}
+                          className={`sel-item inline-block px-1 font-head text-[1.42em] font-extrabold leading-tight ${isTargetSelected('headerPart', 'title') ? 'is-sel' : ''}`}
+                          style={{ color: 'var(--accent)' }}
+                        >
+                          <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
+                        </div>
+                      )}
+                      {!hiddenParts.header_subtitle && (
+                        <div
+                          data-header-part="subtitle"
+                          onMouseDown={(e) => selectTarget(e, { targetType: 'headerPart', id: 'subtitle', label: 'Tên bài học / Chủ đề' })}
+                          className={`sel-item block font-semibold text-slate-700 ${isTargetSelected('headerPart', 'subtitle') ? 'is-sel' : ''}`}
+                        >
+                          <Editable value={subtitle} onCommit={(v) => setMeta({ subtitle: v })} />
+                        </div>
+                      )}
+                    </div>
+                  </Movable>
+                )}
               </header>
             )}
 
@@ -434,14 +580,15 @@ export default function SheetPreview({
               <CanvasBox
                 key={b.id}
                 item={{ ...box, id: b.id, autoHeight: true }}
-                selected={selected?.pageId === page.id && selected?.id === b.id}
+                selected={isItemSelected(b.id, 'block')}
                 zoom={zoom}
                 sheetW={sheetW}
                 sheetH={sheetH}
                 otherRects={allRects.filter((r) => r.id !== b.id)}
-                onSelect={() => { onActivate?.(); onSelect({ id: b.id, kind: 'block', pageId: page.id }) }}
+                onSelect={(opts) => { onActivate?.(); onSelect({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id }, opts) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
+                onDelete={() => onDeleteTarget?.({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id })}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
               </CanvasBox>
@@ -453,14 +600,15 @@ export default function SheetPreview({
             <CanvasBox
               key={item.id}
               item={item}
-              selected={selected?.pageId === page.id && selected?.id === item.id}
+              selected={isItemSelected(item.id, 'canvas')}
               zoom={zoom}
               sheetW={sheetW}
               sheetH={sheetH}
               otherRects={allRects.filter((r) => r.id !== item.id)}
-              onSelect={() => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', pageId: page.id }) }}
+              onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
               onGuides={setGuides}
+              onDelete={() => onDeleteTarget?.({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id })}
             >
               <CanvasItemContent
                 item={item}

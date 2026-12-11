@@ -45,6 +45,8 @@ function ensureShape(sheet) {
             label: typeof p.label === 'string' && p.label ? p.label : `Trang ${i + 1}`,
             showHeader: p.showHeader ?? (i === 0),
             forceAnswer: !!p.forceAnswer,
+            isAnswerSheet: !!p.isAnswerSheet,
+            hiddenParts: p.hiddenParts && typeof p.hiddenParts === 'object' ? { ...p.hiddenParts } : {},
             blocks: cleanBlocks(p.blocks),
             canvasItems: cleanCanvas(p.canvasItems),
           }))

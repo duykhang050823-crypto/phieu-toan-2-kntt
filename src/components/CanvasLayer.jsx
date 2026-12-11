@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Lock, RotateCw } from 'lucide-react'
+import { Lock, RotateCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer from './MathVisualizers'
@@ -16,6 +16,19 @@ const HANDLES = [
 ]
 
 const SNAP = 6
+
+let _justDragged = false
+let _justDraggedTimer = null
+export function markJustDragged() {
+  _justDragged = true
+  if (_justDraggedTimer) clearTimeout(_justDraggedTimer)
+  requestAnimationFrame(() => {
+    _justDraggedTimer = setTimeout(() => { _justDragged = false }, 0)
+  })
+}
+export function isJustDragged() {
+  return _justDragged
+}
 
 function computeSnap(rect, others, sheetW, sheetH) {
   let { x, y, w, h } = rect
@@ -58,7 +71,7 @@ function computeSnap(rect, others, sheetW, sheetH) {
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects,
-  onSelect, onChange, onGuides, children,
+  onSelect, onChange, onGuides, onDelete, children,
 }) {
   const boxRef = useRef(null)
 
@@ -66,11 +79,17 @@ export function CanvasBox({
     if (e.button !== 0) return
     if (e.target.isContentEditable || e.target.closest('button, input, select, textarea, .is-editing')) return
     e.stopPropagation()
-    onSelect()
+    if (!e.target.closest('.editable')) e.preventDefault()
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      document.activeElement.blur()
+    }
+    onSelect({ additive: e.shiftKey || e.ctrlKey || e.metaKey })
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
     const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
+    let moved = false
     const move = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
       const nx = orig.x + (ev.clientX - sx) / zoom
       const ny = orig.y + (ev.clientY - sy) / zoom
       const { x, y, guides } = computeSnap({ x: nx, y: ny, w: orig.w, h: orig.h }, otherRects, sheetW, sheetH)
@@ -78,12 +97,15 @@ export function CanvasBox({
       onChange({ x, y }, 'drag')
     }
     const up = () => {
+      if (moved) markJustDragged()
       onGuides([])
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
 
   const startResize = (dir) => (e) => {
@@ -91,7 +113,9 @@ export function CanvasBox({
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
     const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
+    let moved = false
     const move = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
       const dx = (ev.clientX - sx) / zoom
       const dy = (ev.clientY - sy) / zoom
       let { x, y, w, h } = orig
@@ -102,11 +126,14 @@ export function CanvasBox({
       onChange({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, 'resize')
     }
     const up = () => {
+      if (moved) markJustDragged()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
 
   const startRotate = (e) => {
@@ -115,7 +142,9 @@ export function CanvasBox({
     const r = boxRef.current.getBoundingClientRect()
     const cx = r.left + r.width / 2
     const cy = r.top + r.height / 2
+    let moved = false
     const move = (ev) => {
+      moved = true
       let deg = (Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180) / Math.PI - 90
       for (const snap of [-180, -90, 0, 90, 180]) {
         if (Math.abs(deg - snap) < 4) { deg = snap; break }
@@ -123,18 +152,24 @@ export function CanvasBox({
       onChange({ rotate: Math.round(deg) }, 'rotate')
     }
     const up = () => {
+      if (moved) markJustDragged()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
   }
 
   return (
     <div
       ref={boxRef}
+      data-canvas-id={item.id}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
       onPointerDown={startDrag}
-      className={`canvas-box ${selected ? 'canvas-selected' : ''} ${item.locked ? 'cursor-default' : 'cursor-move'}`}
+      className={`canvas-box hover:outline hover:outline-1 hover:outline-dashed hover:outline-blue-400/70 ${selected ? 'canvas-selected' : ''} ${item.locked ? 'cursor-default' : 'cursor-move'}`}
       style={{
         position: 'absolute',
         left: `${item.x}px`,
@@ -143,13 +178,27 @@ export function CanvasBox({
         height: item.autoHeight ? 'auto' : `${item.h}px`,
         minHeight: item.autoHeight ? `${item.h}px` : undefined,
         transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
-        zIndex: item.z ?? 15,
+        zIndex: selected ? Math.max(40, item.z ?? 30) : Math.max(20, item.z ?? 30),
+        touchAction: 'none',
       }}
     >
       {children}
 
       {selected && (
         <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
+          {onDelete && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onDelete() }}
+              title="Xóa (Delete / Backspace)"
+              aria-label="Xóa (Delete / Backspace)"
+              className="pointer-events-auto absolute -right-3 -top-8 z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-rose-300 bg-white text-rose-600 shadow-md transition-colors hover:border-rose-500 hover:bg-rose-600 hover:text-white"
+            >
+              <Trash2 size={12} />
+            </button>
+          )}
           {item.locked ? (
             <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow">
               <Lock size={11} />
@@ -159,12 +208,18 @@ export function CanvasBox({
               {HANDLES.map((h) => (
                 <span
                   key={h.id}
+                  data-handle={h.id}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
                   onPointerDown={startResize(h.id)}
                   className={`pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-blue-600 bg-white shadow ${h.cls}`}
                 />
               ))}
               <button
                 type="button"
+                data-rotate-handle="true"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
                 onPointerDown={startRotate}
                 title="Xoay phần tử"
                 aria-label="Xoay phần tử"

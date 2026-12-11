@@ -36,8 +36,18 @@ export default function Editable({ value, onCommit, placeholder = '', className 
       onBlur={editing ? finish : undefined}
       onKeyDown={(e) => {
         if (!editing) return
-        if (e.key === 'Escape') { ref.current.textContent = value || placeholder; setEditing(false) }
-        else if (e.key === 'Enter' && !(multiline && e.shiftKey)) { e.preventDefault(); ref.current.blur() }
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          if (ref.current) {
+            ref.current.textContent = value || placeholder
+            ref.current.blur()
+          }
+          setEditing(false)
+        } else if (e.key === 'Enter' && !(multiline && e.shiftKey)) {
+          e.preventDefault()
+          ref.current?.blur()
+        }
       }}
       title={editable ? 'Nhấp đúp để sửa' : undefined}
       className={`editable ${editing ? 'is-editing' : ''} ${multiline ? 'whitespace-pre-wrap' : ''} ${className}`}

@@ -121,20 +121,36 @@ function FillItem({ it, set }) {
 const WIDTHS = { eq: '31%', eq2: '48%', count: '100%', groups: '100%', cells: '100%', split: 'auto' }
 
 function FillBlock({ b, setItem }) {
-  const { zoom, moveMode } = useC()
+  const { zoom, moveMode, isTargetSelected, selectTarget } = useC()
   return (
     <div className="flex flex-wrap items-center gap-x-[1.2em] gap-y-[0.9em]">
-      {(b.items || []).map((it, i) => (
-        <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} style={{ width: WIDTHS[it.k] }} className="min-w-0">
-          <FillItem it={it} set={(p) => setItem(i, p)} />
-        </Movable>
-      ))}
+      {(b.items || []).map((it, i) => {
+        const isSel = isTargetSelected?.('subItem', b.id, i)
+        return (
+          <Movable
+            key={i}
+            pos={it.pos}
+            onMove={(pos) => setItem(i, { pos })}
+            zoom={zoom}
+            moveMode={moveMode}
+            style={{ width: WIDTHS[it.k] }}
+            className={`sel-item min-w-0 px-1 py-0.5 ${isSel ? 'is-sel' : ''}`}
+          >
+            <div
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép tính / Ý #${i + 1}` })}
+            >
+              <FillItem it={it} set={(p) => setItem(i, p)} />
+            </div>
+          </Movable>
+        )
+      })}
     </div>
   )
 }
 
 function VerticalBlock({ b, setItem }) {
-  const { show, zoom, moveMode, lineStyle } = useC()
+  const { show, zoom, moveMode, lineStyle, isTargetSelected, selectTarget } = useC()
   const padDigits = (val, cols) => {
     const s = String(val ?? '').trim()
     const chars = s.split('')
@@ -150,8 +166,20 @@ function VerticalBlock({ b, setItem }) {
         const dB = padDigits(it.b, cols)
         const dR = res != null ? padDigits(res, cols) : []
         const gridCols = `1.15em repeat(${cols}, 1.05em)`
+        const isSel = isTargetSelected?.('subItem', b.id, i)
         return (
-          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="vcalc-grid-wrap">
+          <Movable
+            key={i}
+            pos={it.pos}
+            onMove={(pos) => setItem(i, { pos })}
+            zoom={zoom}
+            moveMode={moveMode}
+            className={`vcalc-grid-wrap sel-item px-1.5 py-1 ${isSel ? 'is-sel' : ''}`}
+          >
+            <div
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép đặt tính #${i + 1}` })}
+            >
             <div className="vcalc-grid" style={{ gridTemplateColumns: gridCols }}>
               {/* Cột dấu phép tính căn giữa theo chiều dọc giữa 2 số */}
               <button
@@ -187,6 +215,7 @@ function VerticalBlock({ b, setItem }) {
                 <span key={ci} className="vdigit ans" style={{ gridColumn: ci + 2 }}>{ch}</span>
               ))}
             </div>
+            </div>
           </Movable>
         )
       })}
@@ -195,17 +224,24 @@ function VerticalBlock({ b, setItem }) {
 }
 
 function CompareBlock({ b, setItem }) {
-  const { show, zoom, moveMode } = useC()
+  const { show, zoom, moveMode, isTargetSelected, selectTarget } = useC()
   return (
     <div className="flex flex-wrap gap-x-[1.6em] gap-y-[0.9em]">
       {(b.items || []).map((it, i) => {
         const l = evalExpr(it.l), r = evalExpr(it.r)
         const sym = l != null && r != null ? (l > r ? '>' : l < r ? '<' : '=') : ''
+        const isSel = isTargetSelected?.('subItem', b.id, i)
         return (
-          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="inline-flex items-center gap-[0.4em] whitespace-nowrap" style={{ width: '47%' }}>
-            <Editable value={it.l} onCommit={(t) => setItem(i, { l: t })} />
-            <span className="box box-sym">{show && <span className="ans">{sym}</span>}</span>
-            <Editable value={it.r} onCommit={(t) => setItem(i, { r: t })} />
+          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className={`sel-item inline-flex items-center gap-[0.4em] whitespace-nowrap px-1 py-0.5 ${isSel ? 'is-sel' : ''}`} style={{ width: '47%' }}>
+            <div
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép so sánh #${i + 1}` })}
+              className="inline-flex items-center gap-[0.4em]"
+            >
+              <Editable value={it.l} onCommit={(t) => setItem(i, { l: t })} />
+              <span className="box box-sym">{show && <span className="ans">{sym}</span>}</span>
+              <Editable value={it.r} onCommit={(t) => setItem(i, { r: t })} />
+            </div>
           </Movable>
         )
       })}
@@ -214,7 +250,7 @@ function CompareBlock({ b, setItem }) {
 }
 
 function TrueFalseBlock({ b, setItem }) {
-  const { show, zoom, moveMode } = useC()
+  const { show, zoom, moveMode, isTargetSelected, selectTarget } = useC()
   return (
     <div className="flex flex-col gap-[0.6em]">
       {(b.items || []).map((it, i) => {
@@ -222,14 +258,21 @@ function TrueFalseBlock({ b, setItem }) {
         const l = rhs !== undefined ? evalExpr(lhs) : null, r = rhs !== undefined ? evalExpr(rhs) : null
         const auto = l != null && r != null
         const val = auto ? l === r : it.v
+        const isSel = isTargetSelected?.('subItem', b.id, i)
         return (
-          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="flex items-center gap-[0.6em]">
-            <span className="box box-circle">
-              {show && val != null && (auto
-                ? <span className="ans">{val ? 'Đ' : 'S'}</span>
-                : <button type="button" className="ans cursor-pointer" title="Đổi đáp án" onClick={() => setItem(i, { v: !it.v })}>{val ? 'Đ' : 'S'}</button>)}
-            </span>
-            <Editable value={it.text} onCommit={(t) => setItem(i, { text: t })} />
+          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className={`sel-item flex items-center gap-[0.6em] px-1 py-0.5 ${isSel ? 'is-sel' : ''}`}>
+            <div
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Câu Đúng/Sai #${i + 1}` })}
+              className="flex flex-1 items-center gap-[0.6em]"
+            >
+              <span className="box box-circle">
+                {show && val != null && (auto
+                  ? <span className="ans">{val ? 'Đ' : 'S'}</span>
+                  : <button type="button" className="ans cursor-pointer" title="Đổi đáp án" onClick={() => setItem(i, { v: !it.v })}>{val ? 'Đ' : 'S'}</button>)}
+              </span>
+              <Editable value={it.text} onCommit={(t) => setItem(i, { text: t })} />
+            </div>
           </Movable>
         )
       })}
@@ -246,7 +289,7 @@ function answerMap(b) {
 }
 
 function MatchBlock({ b, upd }) {
-  const { show } = useC()
+  const { show, isTargetSelected, selectTarget } = useC()
   const n = Math.max((b.left || []).length, (b.right || []).length, 1)
   const map = answerMap(b)
   const setSide = (side, i, p) => upd((x) => ({ ...x, [side]: x[side].map((o, j) => (j === i ? { ...o, ...p } : o)) }))
@@ -254,7 +297,13 @@ function MatchBlock({ b, upd }) {
     <div className="flex" style={{ height: `${n * 4.3}em` }}>
       <div style={{ width: '40%' }}>
         {(b.left || []).map((o, i) => (
-          <div key={i} className="match-cell justify-end pr-[0.9em]" style={{ height: '4.3em' }}>
+          <div
+            key={i}
+            data-sub-item={`${b.id}:${i}`}
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Cặp nối #${i + 1}` })}
+            className={`match-cell sel-item justify-end pr-[0.9em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            style={{ height: '4.3em' }}
+          >
             <IconSlot name={o.icon} onChange={(icon) => setSide('left', i, { icon })} size="2.6em" />
             <Editable value={o.label} onCommit={(t) => setSide('left', i, { label: t })} className="min-w-[1.5em]" />
             <span className="dot absolute right-0" />
@@ -281,7 +330,12 @@ function MatchBlock({ b, upd }) {
       </svg>
       <div style={{ width: '40%' }}>
         {(b.right || []).map((o, i) => (
-          <div key={i} className="match-cell pl-[0.9em]" style={{ height: '4.3em' }}>
+          <div
+            key={i}
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Cặp nối #${i + 1}` })}
+            className={`match-cell sel-item pl-[0.9em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            style={{ height: '4.3em' }}
+          >
             <span className="dot absolute left-0" />
             <Editable value={o.label} onCommit={(t) => setSide('right', i, { label: t })} className="min-w-[1.5em]" />
             <IconSlot name={o.icon} onChange={(icon) => setSide('right', i, { icon })} size="2.6em" />
@@ -331,7 +385,7 @@ function buildHintAnswer(ans) {
 }
 
 function WordBlock({ b, upd }) {
-  const { show, zoom, moveMode, lineStyle } = useC()
+  const { show, zoom, moveMode, lineStyle, isTargetSelected, selectTarget } = useC()
   const setSum = (i, t) => upd((x) => ({ ...x, sum: (x.sum || []).map((s, j) => (j === i ? t : s)) }))
   const setLinePos = (key, pos) => upd((x) => ({ ...x, linePos: { ...(x.linePos || {}), [key]: pos } }), `lp_${key}`)
 
@@ -341,6 +395,9 @@ function WordBlock({ b, upd }) {
   const calc = b.calculation ?? (legacySol.length >= 3 ? legacySol[1] : legacySol[0] || '')
   const ans = b.finalAnswer ?? (legacySol.length >= 3 ? legacySol[2] : legacySol[1] || '')
   const totalLines = Math.max(3, b.lines || 4)
+  const hp = b.hiddenParts || {}
+  const showSummary = !hp.wordSummary
+  const showSolution = !hp.wordSolution
 
   // Chế độ hiển thị Bài giải: đồng bộ 100% theo nút Đáp án GV trên Topbar (khi tắt Đáp án GV luôn ẩn đáp án đỏ trên mọi trang)
   const activeMode = show ? 'answer' : (b.displayMode === 'hint' ? 'hint' : 'blank')
@@ -348,7 +405,14 @@ function WordBlock({ b, upd }) {
 
   return (
     <div>
-      <div className="mb-[0.3em]"><Editable value={b.text} multiline onCommit={(t) => upd((x) => ({ ...x, text: t }))} /></div>
+      {!hp.wordText && (
+        <div
+          onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'wordText', label: 'Nội dung toán lời văn' })}
+          className={`sel-item mb-[0.3em] px-0.5 ${isTargetSelected?.('blockPart', b.id, 'wordText') ? 'is-sel' : ''}`}
+        >
+          <Editable value={b.text} multiline onCommit={(t) => upd((x) => ({ ...x, text: t }))} />
+        </div>
+      )}
       <div className="no-print mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '11px' }}>
         <span className="font-bold text-slate-500">Hiển thị Bài giải:</span>
         {WORD_MODES.map(([m, lb]) => (
@@ -362,69 +426,91 @@ function WordBlock({ b, upd }) {
           </button>
         ))}
       </div>
-      <div className="grid gap-[1em]" style={{ gridTemplateColumns: '38% 1fr' }}>
-        <div className="word-box">
-          <div className="word-label text-center font-extrabold">Tóm tắt</div>
-          <Lines n={b.sumLines || 3} texts={b.sum} onText={setSum} linePos={b.linePos} onMoveLine={setLinePos} />
-        </div>
-        <div className="word-box">
-          <div className="word-label text-center font-extrabold">Bài giải</div>
-          <div>
-            {Array.from({ length: totalLines }).map((_, i) => (
-              <div
-                key={i}
-                className={`${lineCls} ${i === 0 ? 'justify-start' : 'justify-center text-center'}`}
-                style={i === 0 ? { paddingLeft: '20px' } : undefined}
-              >
-                {activeMode === 'answer' && i === 0 && (
-                  <Movable pos={b.linePos?.sol_0} onMove={(pos) => setLinePos('sol_0', pos)} zoom={zoom} moveMode={moveMode}>
-                    <Editable value={stmt} onCommit={(t) => upd((x) => ({ ...x, solutionStatement: t }))} className="ans" />
-                  </Movable>
-                )}
-                {activeMode === 'answer' && i === 1 && (
-                  <Movable pos={b.linePos?.sol_1} onMove={(pos) => setLinePos('sol_1', pos)} zoom={zoom} moveMode={moveMode}>
-                    <Editable value={calc} onCommit={(t) => upd((x) => ({ ...x, calculation: t }))} className="ans" />
-                  </Movable>
-                )}
-                {activeMode === 'answer' && i === 2 && (
-                  <Movable pos={b.linePos?.sol_2} onMove={(pos) => setLinePos('sol_2', pos)} zoom={zoom} moveMode={moveMode}>
-                    <Editable value={ans} onCommit={(t) => upd((x) => ({ ...x, finalAnswer: t }))} className="ans" />
-                  </Movable>
-                )}
-
-                {activeMode === 'hint' && i === 0 && (
-                  <span className="hint-text">Số …………………………………… là:</span>
-                )}
-                {activeMode === 'hint' && i === 1 && (
-                  <span className="hint-text">{buildHintCalc(calc)}</span>
-                )}
-                {activeMode === 'hint' && i === 2 && (
-                  <span className="hint-text">{buildHintAnswer(ans)}</span>
-                )}
-              </div>
-            ))}
+      {(showSummary || showSolution) && (
+      <div className="grid gap-[1em]" style={{ gridTemplateColumns: showSummary && showSolution ? '38% 1fr' : '1fr' }}>
+        {showSummary && (
+          <div
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'wordSummary', label: 'Khung Tóm tắt' })}
+            className={`word-box sel-item ${isTargetSelected?.('blockPart', b.id, 'wordSummary') ? 'is-sel' : ''}`}
+          >
+            <div className="word-label text-center font-extrabold">Tóm tắt</div>
+            <Lines n={b.sumLines || 3} texts={b.sum} onText={setSum} linePos={b.linePos} onMoveLine={setLinePos} />
           </div>
-        </div>
+        )}
+        {showSolution && (
+          <div
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'wordSolution', label: 'Khung Bài giải' })}
+            className={`word-box sel-item ${isTargetSelected?.('blockPart', b.id, 'wordSolution') ? 'is-sel' : ''}`}
+          >
+            <div className="word-label text-center font-extrabold">Bài giải</div>
+            <div>
+              {Array.from({ length: totalLines }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`${lineCls} ${i === 0 ? 'justify-start' : 'justify-center text-center'}`}
+                  style={i === 0 ? { paddingLeft: '20px' } : undefined}
+                >
+                  {activeMode === 'answer' && i === 0 && (
+                    <Movable pos={b.linePos?.sol_0} onMove={(pos) => setLinePos('sol_0', pos)} zoom={zoom} moveMode={moveMode}>
+                      <Editable value={stmt} onCommit={(t) => upd((x) => ({ ...x, solutionStatement: t }))} className="ans" />
+                    </Movable>
+                  )}
+                  {activeMode === 'answer' && i === 1 && (
+                    <Movable pos={b.linePos?.sol_1} onMove={(pos) => setLinePos('sol_1', pos)} zoom={zoom} moveMode={moveMode}>
+                      <Editable value={calc} onCommit={(t) => upd((x) => ({ ...x, calculation: t }))} className="ans" />
+                    </Movable>
+                  )}
+                  {activeMode === 'answer' && i === 2 && (
+                    <Movable pos={b.linePos?.sol_2} onMove={(pos) => setLinePos('sol_2', pos)} zoom={zoom} moveMode={moveMode}>
+                      <Editable value={ans} onCommit={(t) => upd((x) => ({ ...x, finalAnswer: t }))} className="ans" />
+                    </Movable>
+                  )}
+
+                  {activeMode === 'hint' && i === 0 && (
+                    <span className="hint-text">Số …………………………………… là:</span>
+                  )}
+                  {activeMode === 'hint' && i === 1 && (
+                    <span className="hint-text">{buildHintCalc(calc)}</span>
+                  )}
+                  {activeMode === 'hint' && i === 2 && (
+                    <span className="hint-text">{buildHintAnswer(ans)}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
+      )}
     </div>
   )
 }
 
-function SelfEvalCard({ title, onTitle, lineArt, onHide, onDelete }) {
+function SelfEvalCard({ blockId, hiddenParts = {}, title, onTitle, lineArt, onHide, onDelete, selectableCard = false }) {
+  const { isTargetSelected, selectTarget } = useC()
+  const isCardSel = selectableCard && isTargetSelected?.('blockPart', blockId, 'evalCard')
   return (
-    <div className="foot-card group/card relative">
+    <div
+      data-eval-card="selfeval"
+      onMouseDown={selectableCard ? (e) => selectTarget?.(e, { targetType: 'blockPart', id: blockId, subId: 'evalCard', label: 'Khung Em tự đánh giá' }) : undefined}
+      className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
+    >
       {(onHide || onDelete) && (
         <div className="no-print absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
           {onHide && <button type="button" onClick={onHide} title="Ẩn khung này" aria-label="Ẩn khung Em tự đánh giá" className="tbtn !h-6 !w-6"><EyeOff size={12} /></button>}
-          {onDelete && <button type="button" onClick={onDelete} title="Xóa khung này" aria-label="Xóa khung Em tự đánh giá" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
+          {onDelete && <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa khung Em tự đánh giá" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
         </div>
       )}
       <div className="font-head font-bold" style={{ color: 'var(--accent)' }}>
         <Editable value={title || 'Em tự đánh giá'} onCommit={onTitle} />
       </div>
       <div className="mt-1 flex justify-around">
-        {[['happy', 'Rất thích'], ['ok', 'Bình thường'], ['sad', 'Cần cố gắng']].map(([k, l]) => (
-          <div key={k} className="flex flex-col items-center text-[0.72em] font-bold leading-tight">
+        {[['happy', 'Rất thích'], ['ok', 'Bình thường'], ['sad', 'Cần cố gắng']].map(([k, l], fi) => !hiddenParts[`evalFace_${fi}`] && (
+          <div
+            key={k}
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: blockId, subId: `evalFace_${fi}`, label: `Mục đánh giá "${l}"` })}
+            className={`sel-item flex flex-col items-center px-1.5 py-0.5 text-[0.72em] font-bold leading-tight ${isTargetSelected?.('blockPart', blockId, `evalFace_${fi}`) ? 'is-sel' : ''}`}
+          >
             <Face kind={k} size="2.4em" lineArt={lineArt} />
             <span className="mt-0.5 text-center">{l}</span>
             <span className="box box-circle mt-0.5 !h-[1.35em] !w-[1.35em] !min-w-0" />
@@ -435,26 +521,37 @@ function SelfEvalCard({ title, onTitle, lineArt, onHide, onDelete }) {
   )
 }
 
-function PraiseCard({ title, onTitle, praise, onPraise, stars, onStars, lineArt, onHide, onDelete }) {
+function PraiseCard({ blockId, hiddenParts = {}, title, onTitle, praise, onPraise, stars, onStars, lineArt, onHide, onDelete, selectableCard = false }) {
+  const { isTargetSelected, selectTarget } = useC()
+  const isCardSel = selectableCard && isTargetSelected?.('blockPart', blockId, 'praiseCard')
   return (
-    <div className="foot-card group/card relative">
+    <div
+      data-eval-card="praise"
+      onMouseDown={selectableCard ? (e) => selectTarget?.(e, { targetType: 'blockPart', id: blockId, subId: 'praiseCard', label: 'Khung Lời khen thầy/cô' }) : undefined}
+      className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
+    >
       {(onHide || onDelete) && (
         <div className="no-print absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
           {onHide && <button type="button" onClick={onHide} title="Ẩn khung này" aria-label="Ẩn khung Lời khen" className="tbtn !h-6 !w-6"><EyeOff size={12} /></button>}
-          {onDelete && <button type="button" onClick={onDelete} title="Xóa khung này" aria-label="Xóa khung Lời khen" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
+          {onDelete && <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa khung Lời khen" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
         <span className="font-head font-bold" style={{ color: 'var(--accent)' }}>
           <Editable value={title || 'Lời khen của thầy/cô'} onCommit={onTitle} />
         </span>
-        <span className="inline-flex flex-none">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-label={`${n} sao`} className="cursor-pointer" onClick={() => onStars(stars === n ? 0 : n)}>
-              <Icon name="star" size="1.55em" lineArt={lineArt} className={n <= (stars || 0) ? '' : 'star-off'} />
-            </button>
-          ))}
-        </span>
+        {!hiddenParts.praiseStars && (
+          <span
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: blockId, subId: 'praiseStars', label: 'Dãy ngôi sao khen thưởng' })}
+            className={`sel-item inline-flex flex-none px-0.5 ${isTargetSelected?.('blockPart', blockId, 'praiseStars') ? 'is-sel' : ''}`}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" aria-label={`${n} sao`} className="cursor-pointer" onClick={() => onStars(stars === n ? 0 : n)}>
+                <Icon name="star" size="1.55em" lineArt={lineArt} className={n <= (stars || 0) ? '' : 'star-off'} />
+              </button>
+            ))}
+          </span>
+        )}
       </div>
       <div className="min-h-[3.2em]">
         <Editable value={praise || ''} multiline onCommit={onPraise} placeholder="………………………………………………………………………………………………………" />
@@ -494,6 +591,9 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
       <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: cols }}>
         {showEval && (
           <SelfEvalCard
+            blockId={b.id}
+            hiddenParts={b.hiddenParts}
+            selectableCard
             title={b.evalTitle}
             onTitle={(t) => upd((x) => ({ ...x, evalTitle: t }))}
             lineArt={lineArt}
@@ -503,6 +603,9 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
         )}
         {showPraise && (
           <PraiseCard
+            blockId={b.id}
+            hiddenParts={b.hiddenParts}
+            selectableCard
             title={b.praiseTitle}
             onTitle={(t) => upd((x) => ({ ...x, praiseTitle: t }))}
             praise={b.praise}
@@ -545,21 +648,21 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     truefalse: <TrueFalseBlock b={b} setItem={setItem} />,
     match: <MatchBlock b={b} upd={upd} />,
     word: <WordBlock b={b} upd={upd} />,
-    chain: <ChainBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
-    maze: <MazeBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
-    colorby: <ColorByBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} />,
-    spotfix: <SpotFixBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} />,
-    measure: <MeasureBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} />,
-    mcq: <McqBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} />,
-    selfeval: <SelfEvalCard title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} lineArt={c.lineArt} />,
-    praise: <PraiseCard title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} praise={b.praise} onPraise={(v) => upd((x) => ({ ...x, praise: v }))} stars={b.stars} onStars={(n) => upd((x) => ({ ...x, stars: n }))} lineArt={c.lineArt} />,
+    chain: <ChainBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    maze: <MazeBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    colorby: <ColorByBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    spotfix: <SpotFixBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    measure: <MeasureBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    mcq: <McqBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} zoom={c.zoom} moveMode={c.moveMode} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
+    selfeval: <SelfEvalCard blockId={b.id} hiddenParts={b.hiddenParts} title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} lineArt={c.lineArt} />,
+    praise: <PraiseCard blockId={b.id} hiddenParts={b.hiddenParts} title={b.prompt} onTitle={(t) => upd((x) => ({ ...x, prompt: t }))} praise={b.praise} onPraise={(v) => upd((x) => ({ ...x, praise: v }))} stars={b.stars} onStars={(n) => upd((x) => ({ ...x, stars: n }))} lineArt={c.lineArt} />,
     footer: <FooterBlock b={b} upd={upd} lineArt={c.lineArt} onDeleteBlock={() => c.del(b.id)} />,
   }[b.type]
 
   const isWord = b.type === 'word'
   const canAddItem = ['fill', 'vertical', 'compare', 'truefalse', 'match', 'colorby', 'spotfix', 'chain'].includes(b.type)
   const st = b.style || {}
-  const selected = c.selectedId === b.id
+  const selected = c.selectedIds ? c.selectedIds.has(b.id) : c.selectedId === b.id
 
   const customStyle = {
     fontFamily: st.fontFamily || undefined,
@@ -600,7 +703,15 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
   return (
     <section
       data-block-id={b.id}
-      onMouseDown={(e) => { e.stopPropagation(); c.onSelect?.(b.id, 'block') }}
+      onMouseDown={(e) => {
+        e.stopPropagation()
+        if (!e.target.isContentEditable && !e.target.closest('input, textarea, select, [contenteditable="true"], .is-editing')) {
+          if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+            document.activeElement.blur()
+          }
+        }
+        c.onSelect?.(b.id, 'block', { additive: e.shiftKey || e.ctrlKey || e.metaKey })
+      }}
       className={`block-shell group flex-none ${over ? 'drop-over' : ''} ${selected && !freeform ? 'is-selected' : ''} ${freeform ? 'h-full !mb-0' : ''}`}
       style={customStyle}
       draggable={!freeform && drag}
@@ -641,19 +752,42 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
         )}
 
         <button type="button" className="tbtn" aria-label="Nhân bản" title="Nhân bản (Ctrl+D)" onClick={() => c.dup(b.id)}><Copy size={14} /></button>
-        <button type="button" className="tbtn !text-rose-600" aria-label="Xóa" title="Xóa" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>
+        <button type="button" className="tbtn !text-rose-600" aria-label="Xóa (Delete / Backspace)" title="Xóa (Delete / Backspace)" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>
       </div>
 
       {evalType ? (
         body
       ) : (
         <div className="flex items-start gap-[0.6em]">
-          <span className="badge">{exerciseNo ?? index + 1}</span>
+          {!b.hiddenParts?.badge && (
+            <span
+              onMouseDown={(e) => c.selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'badge', label: 'Số thứ tự bài' })}
+              className={`badge sel-item cursor-pointer ${c.isTargetSelected?.('blockPart', b.id, 'badge') ? 'is-sel' : ''}`}
+            >
+              {exerciseNo ?? index + 1}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            <div className="mb-[0.45em] flex items-center gap-[0.5em] font-head font-bold" style={{ color: st.color || 'var(--accent)' }}>
-              <Editable value={b.prompt} onCommit={(t) => upd((x) => ({ ...x, prompt: t }))} />
-              <IconSlot name={b.icon} onChange={(icon) => upd((x) => ({ ...x, icon }))} size="2em" />
-            </div>
+            {(!b.hiddenParts?.prompt || (!b.hiddenParts?.icon && b.icon)) && (
+              <div className="mb-[0.45em] flex items-center gap-[0.5em] font-head font-bold" style={{ color: st.color || 'var(--accent)' }}>
+                {!b.hiddenParts?.prompt && (
+                  <span
+                    onMouseDown={(e) => c.selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'prompt', label: 'Đề bài' })}
+                    className={`sel-item px-0.5 ${c.isTargetSelected?.('blockPart', b.id, 'prompt') ? 'is-sel' : ''}`}
+                  >
+                    <Editable value={b.prompt} onCommit={(t) => upd((x) => ({ ...x, prompt: t }))} />
+                  </span>
+                )}
+                {!b.hiddenParts?.icon && (
+                  <span
+                    onMouseDown={(e) => c.selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'icon', label: 'Biểu tượng đề bài' })}
+                    className={`sel-item inline-flex ${c.isTargetSelected?.('blockPart', b.id, 'icon') ? 'is-sel' : ''}`}
+                  >
+                    <IconSlot name={b.icon} onChange={(icon) => upd((x) => ({ ...x, icon }))} size="2em" />
+                  </span>
+                )}
+              </div>
+            )}
             {body}
           </div>
         </div>

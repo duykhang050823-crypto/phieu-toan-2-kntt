@@ -86,6 +86,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .block-shell:hover, .block-shell:focus-within { border-color: #f59e0b; background: rgba(254, 243, 199, .2); }
 .block-shell.is-selected { border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37, 99, 235, .15); }
 .block-shell.drop-over { border-color: #2563eb; background: rgba(219, 234, 254, .5); }
+
+/* Khung chọn thống nhất cho mọi chi tiết trên tờ A4 (đầu phiếu, họa tiết góc, ý con, khung đánh giá...) */
+.sel-item {
+  border-radius: 0.4em;
+  outline: 1.5px dashed transparent;
+  outline-offset: 2px;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+}
+.sel-item:hover { outline-color: rgba(59, 130, 246, .55); }
+.sel-item.is-sel {
+  outline: 2px dashed #2563eb !important;
+  outline-offset: 2px;
+  background-color: rgba(219, 234, 254, .22);
+}
+@media print {
+  .sel-item, .sel-item:hover, .sel-item.is-sel {
+    outline: none !important;
+    background-color: transparent !important;
+  }
+}
 .block-tools {
   position: absolute; right: 0.4em; top: -1.65em; z-index: 30; display: none; align-items: center; gap: 2px;
   background: #fff; border: 1px solid #cbd5e1; border-radius: 0.6em; padding: 3px 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15);

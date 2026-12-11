@@ -13,7 +13,7 @@ const CHAIN_STYLES = [
   ['sprout', 'Hạt mầm'],
 ]
 
-export function ChainBlock({ b, upd, show, lineArt }) {
+export function ChainBlock({ b, upd, show, lineArt, isTargetSelected, selectTarget }) {
   const style = b.style || 'train'
   const vals = [evalExpr(b.start)]
   for (const st of b.steps || []) {
@@ -77,11 +77,30 @@ export function ChainBlock({ b, upd, show, lineArt }) {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-y-2">
-        {style === 'train' && <Icon name="train" size="2.8em" lineArt={lineArt} className="mr-1" />}
-        {style === 'lotus' && <Icon name="frog" size="2.4em" lineArt={lineArt} className="mr-1" />}
+        {!b.hiddenParts?.chainIcon && style === 'train' && (
+          <span
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'chainIcon', label: 'Hình đầu tàu' })}
+            className={`sel-item mr-1 inline-flex ${isTargetSelected?.('blockPart', b.id, 'chainIcon') ? 'is-sel' : ''}`}
+          >
+            <Icon name="train" size="2.8em" lineArt={lineArt} />
+          </span>
+        )}
+        {!b.hiddenParts?.chainIcon && style === 'lotus' && (
+          <span
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'chainIcon', label: 'Hình chú ếch' })}
+            className={`sel-item mr-1 inline-flex ${isTargetSelected?.('blockPart', b.id, 'chainIcon') ? 'is-sel' : ''}`}
+          >
+            <Icon name="frog" size="2.4em" lineArt={lineArt} />
+          </span>
+        )}
         {renderNode(<Editable value={String(b.start)} onCommit={(t) => upd((x) => ({ ...x, start: t }))} />, 0)}
         {(b.steps || []).map((st, i) => (
-          <React.Fragment key={i}>
+          <div
+            key={i}
+            data-sub-item={`${b.id}:${i}`}
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Bước tính #${i + 1}` })}
+            className={`sel-item inline-flex items-center px-0.5 ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+          >
             <div className="mx-1 flex flex-col items-center">
               <span className="font-head text-[0.88em] font-extrabold" style={{ color: 'var(--accent)' }}>
                 <Editable value={st.op} onCommit={(t) => upd((x) => ({ ...x, steps: x.steps.map((s, j) => (j === i ? { ...s, op: t } : s)) }))} />
@@ -91,7 +110,7 @@ export function ChainBlock({ b, upd, show, lineArt }) {
               </svg>
             </div>
             {renderNode(show ? <span className="ans">{vals[i + 1] ?? '?'}</span> : <span className="text-slate-400">?</span>, i + 1)}
-          </React.Fragment>
+          </div>
         ))}
       </div>
     </div>
@@ -107,7 +126,7 @@ const MAZE_THEMES = {
   seahorse: { start: 'seahorse', end: 'starfish', label: 'Cá ngựa → Sao biển' },
 }
 
-export function MazeBlock({ b, upd, show, lineArt }) {
+export function MazeBlock({ b, upd, show, lineArt, isTargetSelected, selectTarget }) {
   const size = b.size === 4 ? 4 : 3
   const mt = MAZE_THEMES[b.mazeTheme] || MAZE_THEMES.mouse
   const cells = b.cells || []
@@ -148,18 +167,24 @@ export function MazeBlock({ b, upd, show, lineArt }) {
         {show && <span className="ml-1 text-rose-600">(Bấm vào ô để chọn đường đi đáp án)</span>}
       </div>
       <div className="flex items-center gap-[0.8em]">
-        <div className="flex flex-col items-center">
-          <Icon name={mt.start} size="2.8em" lineArt={lineArt} />
-          <span className="text-[0.68em] font-bold text-slate-500">Bắt đầu</span>
-        </div>
+        {!b.hiddenParts?.mazeStart && (
+          <div
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'mazeStart', label: 'Hình bắt đầu mê cung' })}
+            className={`sel-item flex flex-col items-center p-1 ${isTargetSelected?.('blockPart', b.id, 'mazeStart') ? 'is-sel' : ''}`}
+          >
+            <Icon name={mt.start} size="2.8em" lineArt={lineArt} />
+            <span className="text-[0.68em] font-bold text-slate-500">Bắt đầu</span>
+          </div>
+        )}
         <div className="grid gap-[0.3em]" style={{ gridTemplateColumns: `repeat(${size}, minmax(3.2em, 4.2em))` }}>
           {Array.from({ length: size * size }).map((_, i) => {
             const onPath = show && path.includes(i)
             return (
               <div
                 key={i}
+                onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Ô mê cung #${i + 1}` })}
                 onClick={() => togglePath(i)}
-                className={`flex items-center justify-center rounded-xl border-2 font-head font-extrabold ${show ? 'cursor-pointer' : ''}`}
+                className={`sel-item flex items-center justify-center rounded-xl border-2 font-head font-extrabold ${show ? 'cursor-pointer' : ''} ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
                 style={{
                   height: '2.5em',
                   borderColor: onPath ? '#e11d48' : '#334155',
@@ -174,10 +199,15 @@ export function MazeBlock({ b, upd, show, lineArt }) {
             )
           })}
         </div>
-        <div className="flex flex-col items-center">
-          <Icon name={mt.end} size="2.8em" lineArt={lineArt} />
-          <span className="text-[0.68em] font-bold text-slate-500">Đích</span>
-        </div>
+        {!b.hiddenParts?.mazeEnd && (
+          <div
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'mazeEnd', label: 'Hình đích mê cung' })}
+            className={`sel-item flex flex-col items-center p-1 ${isTargetSelected?.('blockPart', b.id, 'mazeEnd') ? 'is-sel' : ''}`}
+          >
+            <Icon name={mt.end} size="2.8em" lineArt={lineArt} />
+            <span className="text-[0.68em] font-bold text-slate-500">Đích</span>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -231,7 +261,7 @@ function ColorShapeSvg({ shape, fill }) {
   )
 }
 
-export function ColorByBlock({ b, upd, show, zoom, moveMode }) {
+export function ColorByBlock({ b, upd, show, zoom, moveMode, isTargetSelected, selectTarget }) {
   const shape = b.shape || 'apple'
   const threshold = Number(b.threshold) || 15
   return (
@@ -262,13 +292,19 @@ export function ColorByBlock({ b, upd, show, zoom, moveMode }) {
               onMove={(pos) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, pos } : o)) }), `cb_${i}`)}
               zoom={zoom}
               moveMode={moveMode}
-              className="relative flex flex-col items-center justify-center"
+              className={`sel-item relative flex flex-col items-center justify-center ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
               style={{ width: '5.4em', height: '5.1em' }}
             >
-              <ColorShapeSvg shape={shape} fill={fill} />
-              <div className="absolute inset-0 flex flex-col items-center justify-center pt-1 font-head font-extrabold leading-tight">
-                <Editable value={it.expr} onCommit={(t) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, expr: t } : o)) }))} />
-                {show && val != null && <span className="ans text-[0.72em]">= {val}</span>}
+              <div
+                data-sub-item={`${b.id}:${i}`}
+                onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Hình tô màu #${i + 1}` })}
+                className="relative h-full w-full"
+              >
+                <ColorShapeSvg shape={shape} fill={fill} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center pt-1 font-head font-extrabold leading-tight">
+                  <Editable value={it.expr} onCommit={(t) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, expr: t } : o)) }))} />
+                  {show && val != null && <span className="ans text-[0.72em]">= {val}</span>}
+                </div>
               </div>
             </Movable>
           )
@@ -281,7 +317,7 @@ export function ColorByBlock({ b, upd, show, zoom, moveMode }) {
 /* ============================================================
    4. SỬA LỖI SAI GIÚP RÔ-BỐT (Spot & Fix)
    ============================================================ */
-export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
+export function SpotFixBlock({ b, upd, show, zoom, moveMode, isTargetSelected, selectTarget }) {
   const setItem = (i, patch) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, ...patch } : o)) }))
   return (
     <div className="flex flex-wrap gap-[0.9em]">
@@ -289,7 +325,12 @@ export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
         const real = calcVertical(it.a, it.b, it.op)
         const isCorrect = !it.misaligned && real != null && String(real) === String(it.shown).trim()
         return (
-          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="flex items-start gap-[0.6em] rounded-xl border border-slate-300 bg-white px-[0.65em] py-[0.45em]">
+          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className={`sel-item flex items-start gap-[0.6em] rounded-xl border border-slate-300 bg-white px-[0.65em] py-[0.45em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}>
+            <div
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép tính Rô-bốt #${i + 1}` })}
+              className="flex items-start gap-[0.6em]"
+            >
             {/* Phép tính Rô-bốt làm */}
             <div>
               <div className="vcalc" style={{ width: '4.6ch' }}>
@@ -324,6 +365,7 @@ export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
                 )}
               </div>
             </div>
+            </div>
           </Movable>
         )
       })}
@@ -334,7 +376,7 @@ export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
 /* ============================================================
    5. CÂN THĂNG BẰNG & ĐO LƯỜNG TRỰC QUAN (Visual Measurement)
    ============================================================ */
-export function MeasureBlock({ b, upd, show, lineArt }) {
+export function MeasureBlock({ b, upd, show, lineArt, isTargetSelected, selectTarget }) {
   const setItem = (i, patch) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, ...patch } : o)) }))
 
   return (
@@ -344,7 +386,12 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
           const weights = it.weights || [2, 1]
           const total = weights.reduce((s, w) => s + Number(w || 0), 0)
           return (
-            <div key={i} className="flex flex-col items-center rounded-xl border border-slate-200 bg-white px-[0.7em] py-[0.45em]">
+            <div
+              key={i}
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Hình cân #${i + 1}` })}
+              className={`sel-item flex flex-col items-center rounded-xl border border-slate-200 bg-white px-[0.7em] py-[0.45em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            >
               <div className="relative" style={{ width: '10.5em', height: '5.2em' }}>
                 <svg viewBox="0 0 180 90" className="h-full w-full" aria-hidden="true">
                   {/* Trụ cân */}
@@ -396,7 +443,12 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
         if (it.kind === 'jug') {
           const cnt = Math.max(1, Math.min(6, Number(it.count) || 3))
           return (
-            <div key={i} className="flex flex-col items-center rounded-xl border border-slate-200 bg-white px-[0.7em] py-[0.45em]">
+            <div
+              key={i}
+              data-sub-item={`${b.id}:${i}`}
+              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Hình bình lít #${i + 1}` })}
+              className={`sel-item flex flex-col items-center rounded-xl border border-slate-200 bg-white px-[0.7em] py-[0.45em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            >
               <div className="flex items-end gap-[0.4em] py-1">
                 {Array.from({ length: cnt }).map((_, ji) => (
                   <svg key={ji} viewBox="0 0 46 56" width="2.2em" height="2.7em" aria-hidden="true">
@@ -424,7 +476,12 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
         const len = Math.max(2, Math.min(10, Number(it.length) || 7))
         const maxTick = 10
         return (
-          <div key={i} className="flex flex-col items-start rounded-xl border border-slate-200 bg-white px-[0.75em] py-[0.45em]">
+          <div
+            key={i}
+            data-sub-item={`${b.id}:${i}`}
+            onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Hình thước đo #${i + 1}` })}
+            className={`sel-item flex flex-col items-start rounded-xl border border-slate-200 bg-white px-[0.75em] py-[0.45em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+          >
             <div className="relative" style={{ width: '13.5em', height: '4.2em' }}>
               <svg viewBox="0 0 220 72" className="h-full w-full" aria-hidden="true">
                 {/* Bút chì */}
@@ -494,7 +551,7 @@ function McqShape({ shape, active, lineArt }) {
   )
 }
 
-export function McqBlock({ b, upd, show, lineArt, zoom, moveMode }) {
+export function McqBlock({ b, upd, show, lineArt, zoom, moveMode, isTargetSelected, selectTarget }) {
   const shape = b.shape || 'cloud'
   return (
     <div>
@@ -508,9 +565,14 @@ export function McqBlock({ b, upd, show, lineArt, zoom, moveMode }) {
         ))}
         {show && <span className="ml-1 text-rose-600">(Bấm vào đáp án để chọn câu đúng)</span>}
       </div>
-      <div className="mb-[0.55em] font-semibold">
-        <Editable value={b.question} multiline onCommit={(t) => upd((x) => ({ ...x, question: t }))} />
-      </div>
+      {!b.hiddenParts?.mcqQuestion && (
+        <div
+          onMouseDown={(e) => selectTarget?.(e, { targetType: 'blockPart', id: b.id, subId: 'mcqQuestion', label: 'Câu hỏi trắc nghiệm' })}
+          className={`sel-item mb-[0.55em] px-0.5 font-semibold ${isTargetSelected?.('blockPart', b.id, 'mcqQuestion') ? 'is-sel' : ''}`}
+        >
+          <Editable value={b.question} multiline onCommit={(t) => upd((x) => ({ ...x, question: t }))} />
+        </div>
+      )}
       <div className="flex flex-wrap gap-[0.8em]">
         {(b.options || []).map((opt, i) => {
           const isAns = show && b.correct === i
@@ -521,10 +583,15 @@ export function McqBlock({ b, upd, show, lineArt, zoom, moveMode }) {
               onMove={(pos) => upd((x) => ({ ...x, options: x.options.map((o, j) => (j === i ? { ...o, pos } : o)) }), `mcq_${i}`)}
               zoom={zoom}
               moveMode={moveMode}
-              className={`relative flex items-center justify-center ${show ? 'cursor-pointer' : ''}`}
+              className={`sel-item relative flex items-center justify-center ${show ? 'cursor-pointer' : ''} ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
               style={{ width: shape === 'star' ? '6em' : '6.8em', height: shape === 'star' ? '4.8em' : '4em' }}
             >
-              <div onClick={() => show && upd((x) => ({ ...x, correct: i }))} className="relative flex h-full w-full items-center justify-center">
+              <div
+                data-sub-item={`${b.id}:${i}`}
+                onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Đáp án ${opt.key || i + 1}` })}
+                onClick={() => show && upd((x) => ({ ...x, correct: i }))}
+                className="relative flex h-full w-full items-center justify-center"
+              >
                 <McqShape shape={shape} active={isAns} lineArt={lineArt} />
                 <div className="relative z-10 flex items-center gap-1 font-head font-extrabold">
                   <span className={isAns ? 'ans' : ''}>{opt.key}.</span>
