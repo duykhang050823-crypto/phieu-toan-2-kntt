@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Contrast, Download, Eye, EyeOff, FileImage,
-  FilePlus2, FileText, Layers, LayoutList, Loader2, Maximize2, Move,
+  FilePlus2, Layers, LayoutList, Loader2, Maximize2, Move,
   Printer, Redo2, RotateCcw, Ruler, Shuffle, Undo2, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { useSheetStore } from './hooks/useSheetStore'
@@ -741,24 +741,19 @@ export default function App() {
   const handlePrintPdf = () => {
     setExportOpen(false)
     setSelected(null)
-    setTimeout(() => window.print(), 60)
-  }
-
-  const handleExportWord = async () => {
-    setExportOpen(false)
-    setExporting(true)
-    try {
-      const { exportToDocx } = await import('./lib/exportEngine')
-      const pageNums = isAllExportSelected
-        ? null
-        : selectedExportPages.map((p) => resolvedPages.findIndex((x) => x.id === p.id) + 1)
-      await exportToDocx({ ...sheet, pages: selectedExportPages }, showTeacherAnswers, pageNums)
-      toast(`Đã xuất file Word (.docx) gồm ${selectedExportPages.length} trang đã chọn!`, 'ok')
-    } catch (err) {
-      toast(`Lỗi xuất file Word: ${err.message}`, 'error')
-    } finally {
-      setExporting(false)
+    const sheets = Array.from(document.querySelectorAll('.sheet'))
+    sheets.forEach((el) => el.classList.add('export-clean'))
+    const cleanup = () => {
+      sheets.forEach((el) => el.classList.remove('export-clean'))
+      window.removeEventListener('afterprint', cleanup)
     }
+    window.addEventListener('afterprint', cleanup)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print()
+        setTimeout(cleanup, 1200)
+      })
+    })
   }
 
   const handleExportPng = async () => {
@@ -766,7 +761,7 @@ export default function App() {
     setSelected(null)
     setExporting(true)
     try {
-      await new Promise((r) => setTimeout(r, 80))
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const { exportPagesToPng } = await import('./lib/exportEngine')
       const items = selectedExportPages
         .map((p) => ({
@@ -1084,14 +1079,14 @@ export default function App() {
                 primary
                 disabled={exporting}
                 onClick={() => { setExportOpen((o) => !o); setVariantOpen(false) }}
-                title="Xuất phiếu sang PDF A4, Word (.docx) hoặc ảnh PNG gửi Zalo"
+                title="Xuất phiếu sang PDF A4 hoặc ảnh PNG gửi Zalo"
               >
                 <span className="whitespace-nowrap">Xuất &amp; Chia sẻ</span>
                 <ChevronDown size={14} />
               </Btn>
               {exportOpen && (
                 <div className="absolute right-0 top-full z-50 mt-1.5 w-80 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xl">
-                  {/* Bộ chọn trang xuất (áp dụng đồng bộ cho PDF, Word & PNG) */}
+                  {/* Bộ chọn trang xuất (áp dụng đồng bộ cho PDF & PNG) */}
                   <div className="mb-2 border-b border-slate-100 pb-2.5">
                     <div className="mb-1.5 flex items-center justify-between px-0.5">
                       <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Chọn trang xuất</span>
@@ -1144,17 +1139,7 @@ export default function App() {
                     <div>
                       <div className="text-xs font-extrabold text-slate-900">In / Xuất PDF chuẩn A4</div>
                       <div className="text-[11px] font-semibold text-slate-500">
-                        Xuất {selectedExportPages.length} trang A4 đã chọn, không trang trắng thừa
-                      </div>
-                    </div>
-                  </button>
-                  <button type="button" onClick={handleExportWord}
-                    className="flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-2 text-left hover:bg-blue-50">
-                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-blue-100 text-blue-700"><FileText size={18} /></span>
-                    <div>
-                      <div className="text-xs font-extrabold text-slate-900">Xuất file Word chỉnh sửa được (.docx)</div>
-                      <div className="text-[11px] font-semibold text-slate-500">
-                        Xuất {selectedExportPages.length} trang đã chọn — mở Microsoft Word sửa tiếp
+                        Xuất {selectedExportPages.length} trang A4 đã chọn, giữ trọn màu sắc
                       </div>
                     </div>
                   </button>
@@ -1164,7 +1149,7 @@ export default function App() {
                     <div>
                       <div className="text-xs font-extrabold text-slate-900">Xuất ảnh PNG siêu nét (Zalo)</div>
                       <div className="text-[11px] font-semibold text-slate-500">
-                        Xuất {selectedExportPages.length} ảnh PNG 3x không vỡ chữ, gửi thẳng phụ huynh
+                        Xuất {selectedExportPages.length} ảnh PNG 3x sạch đẹp, gửi thẳng phụ huynh
                       </div>
                     </div>
                   </button>

@@ -233,11 +233,60 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .dline { height: 2.1em; border-bottom: 0.14em dotted #475569; display: flex; align-items: flex-end; padding-bottom: 0.1em; }
 .foot-card { border: 0.12em solid var(--accent); border-radius: 0.9em; padding: 0.35em 0.7em; background: var(--soft); }
 
-/* ===== In ấn: ẩn toàn bộ công cụ Canva, khung chọn xanh, chấm góc & đường căn lề ===== */
+/* ===== Chế độ xuất sạch (.export-clean): ẩn 100% khung chọn, viền căn chỉnh & nút phụ trợ khi chụp PNG / in PDF ===== */
+.export-clean .no-print,
+.export-clean [data-html2canvas-ignore="true"],
+.export-clean .block-tools,
+.export-clean .mv-handle,
+.export-clean .icon-ghost {
+  display: none !important;
+}
+.export-clean .movable-item {
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+.export-clean .sel-item,
+.export-clean .sel-item:hover,
+.export-clean .sel-item.is-sel {
+  outline: none !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.export-clean .canvas-box,
+.export-clean .canvas-box:hover,
+.export-clean .canvas-box.canvas-selected {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.export-clean .block-shell,
+.export-clean .block-shell:hover,
+.export-clean .block-shell:focus-within,
+.export-clean .block-shell.is-selected {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.export-clean .editable:hover,
+.export-clean .editable.is-editing {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.export-clean .icon-slot:hover {
+  background: transparent !important;
+}
+
+/* ===== In ấn: bảo toàn 100% màu nền chuẩn xác & ẩn toàn bộ công cụ thiết kế ===== */
 @page { margin: 0; }
 @media print {
+  *, html, body, .sheet, .sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
   html, body, #root { height: auto !important; background: #fff !important; }
-  .no-print, aside, .app-toolbar { display: none !important; }
+  .no-print, [data-html2canvas-ignore="true"], aside, .app-toolbar, .block-tools, .mv-handle, .icon-ghost { display: none !important; }
   .app-shell { display: block !important; height: auto !important; overflow: visible !important; }
   .preview-scroll { overflow: visible !important; padding: 0 !important; background: #fff !important; height: auto !important; }
   .zoom-wrap { zoom: 1 !important; transform: none !important; }
@@ -246,15 +295,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .page-wrapper.print-skip { display: none !important; }
   .sheet { box-shadow: none !important; margin: 0 !important; height: 296mm !important; min-height: 296mm !important; overflow: hidden !important; }
   .land .sheet { height: 209mm !important; min-height: 209mm !important; }
-  .block-shell, .block-shell:hover, .block-shell.is-selected { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
-  .block-tools { display: none !important; }
+  .block-shell, .block-shell:hover, .block-shell:focus-within, .block-shell.is-selected {
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .canvas-box, .canvas-box:hover, .canvas-box.canvas-selected {
+    outline: none !important;
+    box-shadow: none !important;
+  }
   .editable:hover, .editable.is-editing { background: transparent !important; box-shadow: none !important; }
   .icon-slot:hover { background: transparent !important; }
-  .movable-item { box-shadow: none !important; outline: none !important; }
+  .movable-item {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+  }
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
 
-  /* Tắt giữ màu nền khi in */
-  .sheet.print-no-bg { -webkit-print-color-adjust: economy !important; print-color-adjust: economy !important; background: #fff !important; }
+  /* Chỉ ẩn lớp màu nền giấy ngoài khi người dùng chủ động tắt giữ nền */
   .sheet.print-no-bg .bg-layer-color,
   .sheet.print-no-bg .bg-layer-pattern { display: none !important; }
 
