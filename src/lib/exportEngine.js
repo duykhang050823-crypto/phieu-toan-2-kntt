@@ -19,8 +19,18 @@ export async function exportPagesToPng(pageItems, lessonNo) {
   for (let i = 0; i < normalized.length; i++) {
     const { el, pageNo } = normalized[i]
     el.classList.add('export-clean')
+    // Khóa cứng màu nền & màu chữ chuẩn RGB đã tính toán cho các phần tử có nền màu trước khi chụp PNG
+    const pinned = []
     try {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      el.querySelectorAll('.badge, .title-band, .foot-card, .box-given, .group-oval, .word-box').forEach((node) => {
+        const cs = window.getComputedStyle(node)
+        pinned.push({ node, bg: node.style.backgroundColor, color: node.style.color })
+        if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
+          node.style.backgroundColor = cs.backgroundColor
+        }
+        if (cs.color) node.style.color = cs.color
+      })
       const dataUrl = await toPng(el, {
         pixelRatio: 3,
         backgroundColor: '#ffffff',
@@ -32,6 +42,10 @@ export async function exportPagesToPng(pageItems, lessonNo) {
       a.href = dataUrl
       a.click()
     } finally {
+      pinned.forEach(({ node, bg, color }) => {
+        node.style.backgroundColor = bg
+        node.style.color = color
+      })
       el.classList.remove('export-clean')
     }
     if (normalized.length > 1) await new Promise((r) => setTimeout(r, 250))

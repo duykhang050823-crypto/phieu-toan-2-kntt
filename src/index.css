@@ -142,7 +142,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media print {
   .sel-item, .sel-item:hover, .sel-item.is-sel {
     outline: none !important;
-    background-color: transparent !important;
   }
 }
 .block-tools {
@@ -252,7 +251,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .export-clean .sel-item:hover,
 .export-clean .sel-item.is-sel {
   outline: none !important;
-  background-color: transparent !important;
   box-shadow: none !important;
 }
 .export-clean .canvas-box,
@@ -313,6 +311,29 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     --tw-ring-offset-shadow: 0 0 #0000 !important;
   }
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Khóa cứng màu nền bằng inset box-shadow khi in PDF màu (chống trình duyệt xóa nền ô số bài, tiêu đề, khung nhận xét) */
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .badge {
+    background-color: var(--accent) !important;
+    box-shadow: inset 0 0 0 1000px var(--accent) !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .title-band {
+    background-color: var(--band) !important;
+    box-shadow: inset 0 0 0 1000px var(--band) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .foot-card,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .box-given,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .group-oval {
+    background-color: var(--soft) !important;
+    box-shadow: inset 0 0 0 1000px var(--soft) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 
   /* Chỉ ẩn lớp màu nền giấy ngoài khi người dùng chủ động tắt giữ nền */
   .sheet.print-no-bg .bg-layer-color,
