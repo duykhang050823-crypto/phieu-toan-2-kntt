@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState } from 'react'
+﻿import React, { createContext, useContext, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
@@ -7,6 +7,17 @@ import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
 import { AddPyramidBlock, BalanceCompareBlock, GeoClockCardBlock, MathFlowerBlock, MathHouseBlock, PictoChartBlock, ProbabilityBoxBlock } from './VividMathBlocks'
 import { calcVertical, evalExpr } from '../lib/math'
+import { markJustDragged } from './CanvasLayer'
+
+const FLOW_HANDLES = [
+  { id: 'nw', cls: '-left-1.5 -top-1.5 cursor-nwse-resize' },
+  { id: 'ne', cls: '-right-1.5 -top-1.5 cursor-nesw-resize' },
+  { id: 'se', cls: '-right-1.5 -bottom-1.5 cursor-nwse-resize' },
+  { id: 'sw', cls: '-left-1.5 -bottom-1.5 cursor-nesw-resize' },
+  { id: 'e', cls: '-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+  { id: 'w', cls: '-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+]
+const clampBlockFont = (pt) => Math.max(8, Math.min(36, +Number(pt).toFixed(1)))
 
 export const SheetCtx = createContext(null)
 const useC = () => useContext(SheetCtx)
@@ -640,8 +651,58 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
   const c = useC()
   const [drag, setDrag] = useState(false)
   const [over, setOver] = useState(false)
+  const sectionRef = useRef(null)
   const upd = (fn, key) => c.ub(b.id, fn, key)
   const setItem = (i, p) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, ...p } : o)) }))
+
+  const startFlowResize = (dir) => (e) => {
+    e.stopPropagation(); e.preventDefault()
+    const el = sectionRef.current
+    if (!el || b.box?.locked) return
+    const parentW = el.parentElement?.getBoundingClientRect().width / (c.zoom || 1) || 680
+    const origW = el.getBoundingClientRect().width / (c.zoom || 1)
+    const origFont = Number(b.style?.fontSize) || Number(c.fontPt) || 15
+    const sx = e.clientX, sy = e.clientY
+    const isCorner = dir.length === 2
+    let moved = false
+    const onMove = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
+      const dx = (ev.clientX - sx) / (c.zoom || 1)
+      const dy = (ev.clientY - sy) / (c.zoom || 1)
+      const deltaW = dir.includes('w') ? -dx : dir.includes('e') ? dx : 0
+      const deltaH = dir.includes('n') ? -dy : dir.includes('s') ? dy : 0
+      const nextW = Math.max(parentW * 0.45, Math.min(parentW, origW + deltaW))
+      const flowWidth = Math.max(45, Math.min(100, Math.round((nextW / parentW) * 100)))
+
+      let nextFont = null
+      if (isCorner) {
+        // Khi kéo 4 góc: co giãn đồng đều cả khung và cỡ chữ (kể cả khi khung đã 100% rộng vẫn kéo lên/xuống để phóng to chữ)
+        const scaleFactor = (origW + deltaW + deltaH * 0.65) / Math.max(120, origW)
+        nextFont = clampBlockFont(origFont * Math.max(0.45, scaleFactor))
+      } else if (nextW < origW * 0.72) {
+        const ratio = nextW / (origW * 0.72)
+        nextFont = clampBlockFont(origFont * ratio)
+      }
+
+      upd(
+        (x) => ({
+          ...x,
+          flowWidth,
+          ...(nextFont != null ? { style: { ...(x.style || {}), fontSize: nextFont } } : {}),
+        }),
+        'flow_resize',
+      )
+    }
+    const onUp = () => {
+      if (moved) markJustDragged()
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
 
   const evalType = isEvalBlock(b.type)
 
@@ -690,6 +751,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     borderWidth: st.borderColor ? (st.borderWidth ?? 2) : undefined,
     borderRadius: st.radius != null ? `${st.radius}px` : undefined,
     opacity: st.opacity != null ? st.opacity : undefined,
+    width: !freeform && b.flowWidth && b.flowWidth < 100 ? `${b.flowWidth}%` : undefined,
     columnSpan: evalType ? 'all' : undefined,
   }
 
@@ -713,6 +775,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
 
   return (
     <section
+      ref={sectionRef}
       data-block-id={b.id}
       onMouseDown={(e) => {
         e.stopPropagation()
@@ -732,7 +795,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (freeform) return; e.preventDefault(); setOver(false); setDrag(false); c.reorder(c.dragId.current, b.id) }}
     >
-      <div className="block-tools no-print" style={{ fontSize: '12px' }}>
+      <div data-html2canvas-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
         <span className="tool-label">{BLOCK_TITLES[b.type] || b.type}</span>
         {!freeform && (
           <>
@@ -763,6 +826,22 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
         <button type="button" className="tbtn" aria-label="Nhân bản" title="Nhân bản (Ctrl+D)" onClick={() => c.dup(b.id)}><Copy size={14} /></button>
         <button type="button" className="tbtn !text-rose-600" aria-label="Xóa (Delete / Backspace)" title="Xóa (Delete / Backspace)" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>
       </div>
+
+      {/* Điểm kéo đổi kích thước ngay trong chế độ Xếp gọn (ẩn hoàn toàn khi in / chụp PNG) */}
+      {selected && !freeform && !b.box?.locked && (
+        <div data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0">
+          {FLOW_HANDLES.map((h) => (
+            <span
+              key={h.id}
+              data-handle={h.id}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={startFlowResize(h.id)}
+              className={`pointer-events-auto absolute z-40 h-2.5 w-2.5 rounded-full border-[1.5px] border-blue-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
+            />
+          ))}
+        </div>
+      )}
 
       {evalType ? (
         body

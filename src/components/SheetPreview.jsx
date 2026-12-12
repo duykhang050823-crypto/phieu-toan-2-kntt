@@ -4,7 +4,7 @@ import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
-import { AlignmentGuides, CanvasBox, CanvasItemContent, isJustDragged } from './CanvasLayer'
+import { AlignmentGuides, CanvasBox, CanvasItemContent, isJustDragged, markJustDragged } from './CanvasLayer'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo } from '../data/curriculum'
@@ -266,6 +266,7 @@ export default function SheetPreview({
     show: !!ctx.show,
     lineArt,
     lineStyle: meta.lineStyle || 'dotted',
+    fontPt: meta.fontPt || 15,
     zoom,
     moveMode,
     selectedId: selected?.pageId === page.id ? selected?.id : null,
@@ -273,6 +274,48 @@ export default function SheetPreview({
     isTargetSelected,
     selectTarget,
     onSelect: (id, kind, opts) => { onActivate?.(); onSelect(id ? { id, kind, targetType: kind, pageId: page.id } : null, opts) },
+  }
+
+  const headerRef = useRef(null)
+  const startHeaderResize = (dir) => (e) => {
+    e.stopPropagation(); e.preventDefault()
+    const el = headerRef.current
+    const parentW = frame.current?.clientWidth || sheetW
+    if (!el) return
+    const sx = e.clientX, sy = e.clientY
+    const origW = el.getBoundingClientRect().width / zoom
+    const origScale = Number(meta.headerScale) || 1
+    const isCorner = dir.length === 2
+    let moved = false
+    const onMove = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
+      const dx = (ev.clientX - sx) / zoom
+      const dy = (ev.clientY - sy) / zoom
+      const deltaW = dir.includes('w') ? -dx : dir.includes('e') ? dx : 0
+      const nextW = Math.max(parentW * 0.55, Math.min(parentW, origW + deltaW))
+      const widthPct = Math.round((nextW / parentW) * 100)
+      const patch = { headerWidth: Math.max(55, Math.min(100, widthPct)) }
+      if (isCorner) {
+        const scaleFactor = Math.max(0.5, (origW + deltaW + (dir.includes('n') ? -dy : dy) * 0.5) / Math.max(120, origW))
+        const minScale = 8 / (meta.fontPt || 15)
+        const maxScale = 36 / (meta.fontPt || 15)
+        patch.headerScale = +Math.max(minScale, Math.min(maxScale, origScale * scaleFactor)).toFixed(2)
+      } else if (nextW < origW * 0.72) {
+        const ratio = nextW / (origW * 0.72)
+        const minScale = 8 / (meta.fontPt || 15)
+        patch.headerScale = +Math.max(minScale, Math.min(origScale, origScale * ratio)).toFixed(2)
+      }
+      setMeta(patch, 'hdr_resize')
+    }
+    const onUp = () => {
+      if (moved) markJustDragged()
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   const hPos = meta.headerPos || {}
@@ -455,10 +498,36 @@ export default function SheetPreview({
 
             {page.showHeader && (
               <header
+                ref={headerRef}
                 data-header-block="true"
                 onMouseDown={(e) => selectTarget(e, { targetType: 'header', id: 'header', label: 'Khối đầu phiếu' })}
-                className={`sel-item relative z-10 mb-3 ${borderTile ? 'mt-3' : ''} ${isTargetSelected('header', 'header') ? 'is-sel' : ''}`}
+                className={`sel-item relative z-10 mx-auto mb-3 ${borderTile ? 'mt-3' : ''} ${isTargetSelected('header', 'header') ? 'is-sel' : ''}`}
+                style={{
+                  width: meta.headerWidth && meta.headerWidth < 100 ? `${meta.headerWidth}%` : '100%',
+                  fontSize: meta.headerScale && meta.headerScale !== 1 ? `${meta.headerScale}em` : undefined,
+                }}
               >
+                {isTargetSelected('header', 'header') && (
+                  <div data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0">
+                    {[
+                      { id: 'nw', cls: '-left-1.5 -top-1.5 cursor-nwse-resize' },
+                      { id: 'ne', cls: '-right-1.5 -top-1.5 cursor-nesw-resize' },
+                      { id: 'se', cls: '-right-1.5 -bottom-1.5 cursor-nwse-resize' },
+                      { id: 'sw', cls: '-left-1.5 -bottom-1.5 cursor-nesw-resize' },
+                      { id: 'e', cls: '-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+                      { id: 'w', cls: '-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+                    ].map((h) => (
+                      <span
+                        key={h.id}
+                        data-handle={h.id}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={startHeaderResize(h.id)}
+                        className={`pointer-events-auto absolute z-40 h-2.5 w-2.5 rounded-full border-[1.5px] border-blue-600 bg-white shadow-sm transition-transform hover:scale-125 ${h.cls}`}
+                      />
+                    ))}
+                  </div>
+                )}
                 {(!hiddenParts.header_school || !hiddenParts.header_date) && (
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
                     {!hiddenParts.header_school && (
@@ -590,11 +659,12 @@ export default function SheetPreview({
             return (
               <CanvasBox
                 key={b.id}
-                item={{ ...box, id: b.id, autoHeight: true }}
+                item={{ ...box, id: b.id, style: b.style, autoHeight: true }}
                 selected={isItemSelected(b.id, 'block')}
                 zoom={zoom}
                 sheetW={sheetW}
                 sheetH={sheetH}
+                baseFontPt={meta.fontPt || 15}
                 otherRects={allRects.filter((r) => r.id !== b.id)}
                 onSelect={(opts) => { onActivate?.(); onSelect({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id }, opts) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
@@ -618,9 +688,22 @@ export default function SheetPreview({
               zoom={zoom}
               sheetW={sheetW}
               sheetH={sheetH}
+              baseFontPt={meta.fontPt || 15}
               otherRects={allRects.filter((r) => r.id !== item.id)}
               onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
-              onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
+              onChange={(patch, k) => {
+                const { _scaledFontSize, ...geom } = patch || {}
+                onUpdateCanvasItem(
+                  page.id,
+                  item.id,
+                  (c) => ({
+                    ...c,
+                    ...geom,
+                    ...(_scaledFontSize != null ? { style: { ...(c.style || {}), fontSize: _scaledFontSize } } : {}),
+                  }),
+                  k,
+                )
+              }}
               onGuides={setGuides}
               onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
               onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}

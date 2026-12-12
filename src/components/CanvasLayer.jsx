@@ -71,8 +71,12 @@ function computeSnap(rect, others, sheetW, sheetH) {
   return { x: Math.round(x), y: Math.round(y), guides }
 }
 
+const FONT_MIN = 8
+const FONT_MAX = 36
+const clampFont = (pt) => Math.max(FONT_MIN, Math.min(FONT_MAX, +Number(pt).toFixed(1)))
+
 export function CanvasBox({
-  item, selected, zoom, sheetW, sheetH, otherRects,
+  item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 15,
   onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, children,
 }) {
   const boxRef = useRef(null)
@@ -114,7 +118,15 @@ export function CanvasBox({
     e.stopPropagation(); e.preventDefault()
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
-    const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
+    const orig = {
+      x: item.x,
+      y: item.y,
+      w: Math.max(40, item.w || 120),
+      h: Math.max(30, item.h || 80),
+      fontSize: Number(item.style?.fontSize) || Number(baseFontPt) || 15,
+    }
+    const isCorner = dir.length === 2
+    const isHorizontalEdge = dir === 'e' || dir === 'w'
     let moved = false
     const move = (ev) => {
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
@@ -125,7 +137,19 @@ export function CanvasBox({
       if (dir.includes('s')) h = Math.max(30, orig.h + dy)
       if (dir.includes('w')) { const nw = Math.max(40, orig.w - dx); x = orig.x + (orig.w - nw); w = nw }
       if (dir.includes('n')) { const nh = Math.max(30, orig.h - dy); y = orig.y + (orig.h - nh); h = nh }
-      onChange({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, 'resize')
+
+      const patch = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
+      if (isCorner) {
+        const scaleW = w / orig.w
+        const scaleH = h / orig.h
+        const scaleFactor = (scaleW + scaleH) / 2
+        patch._scaledFontSize = clampFont(orig.fontSize * scaleFactor)
+      } else if (isHorizontalEdge && w < orig.w * 0.72) {
+        // Kéo hẹp cạnh ngang quá mức -> tự động thu nhẹ cỡ chữ vừa khung
+        const ratio = w / (orig.w * 0.72)
+        patch._scaledFontSize = clampFont(orig.fontSize * ratio)
+      }
+      onChange(patch, 'resize')
     }
     const up = () => {
       if (moved) markJustDragged()
