@@ -11,7 +11,11 @@ export function normalizeVi(str = '') {
 }
 
 export const THEME_CATEGORIES = [
-  { id: 'all', label: 'Tất cả (100)' },
+  { id: 'all', label: 'Tất cả (124)' },
+  { id: 'cute_cloud', label: 'Mây & Cầu vồng' },
+  { id: 'cute_farm', label: 'Nông trại Chibi' },
+  { id: 'cute_bakery', label: 'Bánh ngọt & Trái cây' },
+  { id: 'cute_crayon', label: 'Sổ tay Bút sáp' },
   { id: 'nature', label: 'Thiên nhiên' },
   { id: 'animals', label: 'Động vật' },
   { id: 'ocean', label: 'Đại dương' },
@@ -26,6 +30,39 @@ export const THEME_CATEGORIES = [
 
 // [id, cat, name, desc, accent, secondary, soft, band, paper, deco4, border, frame, lineArt]
 const RAW_THEMES = [
+  // === 4 NHÓM CHỦ ĐỀ MỚI SIÊU CUTE CHO HỌC SINH LỚP 2 (24 MẪU) ===
+  // A. Vương quốc Mây & Cầu vồng (6 mẫu)
+  ['c2_cloud_sky', 'cute_cloud', 'Mây bồng bềnh xanh trời', 'Viền mây pastel – xanh da trời dịu mắt cho bé lớp 2', '#0284c7', '#f472b6', '#f0f9ff', '#bae6fd', '#ffffff', ['cloud', 'sun', 'star', 'balloon'], 'cloud_puff', 'solid', false],
+  ['c2_cloud_pink', 'cute_cloud', 'Cầu vồng hồng phấn', 'Hồng dâu sữa – cầu vồng pastel ngọt ngào, dễ đọc', '#db2777', '#38bdf8', '#fdf2f8', '#fbcfe8', '#fffdfe', ['cloud', 'heart', 'star', 'flower'], 'corner_cloud', 'solid', false],
+  ['c2_cloud_cream', 'cute_cloud', 'Nắng sớm vàng kem', 'Vàng kem ấm áp – sao nhỏ lấp lánh quanh viền', '#d97706', '#0ea5e9', '#fffbeb', '#fef08a', '#fffffb', ['sun', 'cloud', 'star', 'bee'], 'stars', 'solid', false],
+  ['c2_cloud_lavender', 'cute_cloud', 'Mây tím oải hương', 'Tím lavender mộng mơ – sao nhỏ và đám mây êm ái', '#7c3aed', '#ec4899', '#f5f3ff', '#e9d5ff', '#fdfcff', ['cloud', 'star', 'heart', 'balloon'], 'cloud_puff', 'solid', false],
+  ['c2_cloud_mint', 'cute_cloud', 'Bầu trời bạc hà', 'Xanh bạc hà mát lành – cầu vồng nhỏ góc trên', '#0d9488', '#f59e0b', '#f0fdfa', '#ccfbf1', '#fbfffe', ['cloud', 'sun', 'kite', 'star'], 'scallop', 'solid', false],
+  ['c2_cloud_dream', 'cute_cloud', 'Vương quốc Sao nhỏ', 'Xanh baby – vàng sao pastel nhẹ nhàng, tiết kiệm mực', '#2563eb', '#eab308', '#eff6ff', '#dbeafe', '#ffffff', ['star', 'cloud', 'balloon', 'heart'], 'corner_star', 'dashed', false],
+
+  // B. Nông trại & Vườn thú Chibi (6 mẫu)
+  ['c2_farm_fence', 'cute_farm', 'Hàng rào gỗ nông trại', 'Viền hàng rào bo tròn – xanh lá mạ tươi sáng', '#16a34a', '#d97706', '#f0fdf4', '#bbf7d0', '#fcfffc', ['chick', 'carrot', 'flower', 'sun'], 'fence', 'solid', false],
+  ['c2_farm_daisy', 'cute_farm', 'Đồng cỏ hoa cúc nhỏ', 'Cỏ non xanh dịu – hoa cúc vàng cam thân thiện', '#65a30d', '#ea580c', '#f7fee7', '#d9f99d', '#fefff9', ['flower', 'bee', 'rabbit', 'leaf'], 'spring_wreath', 'solid', false],
+  ['c2_farm_peach', 'cute_farm', 'Vườn thú cam đào', 'Cam đào pastel – chấm bi nhẹ vui nhộn', '#ea580c', '#16a34a', '#fff7ed', '#fed7aa', '#fffdfb', ['cat', 'rabbit', 'squirrel', 'sun'], 'soft_round', 'dashed', false],
+  ['c2_farm_sunny', 'cute_farm', 'Nông trại nắng vàng', 'Vàng nắng ấm – gà con & cà rốt đáng yêu', '#ca8a04', '#65a30d', '#fefce8', '#fef08a', '#fffff9', ['chick', 'wheat', 'windmill', 'sun'], 'fence', 'solid', false],
+  ['c2_farm_bunny', 'cute_farm', 'Vườn thỏ & Cà rốt', 'Hồng đào nhẹ – xanh lá non tươi vui', '#e11d48', '#15803d', '#fff1f2', '#fecdd3', '#fffdfd', ['rabbit', 'carrot', 'flower', 'leaf'], 'vines', 'solid', false],
+  ['c2_farm_frog', 'cute_farm', 'Ao sen Ếch xanh', 'Xanh cốm dịu – lá sen và hoa nhỏ ở góc', '#059669', '#db2777', '#ecfdf5', '#a7f3d0', '#fafffd', ['frog', 'flower', 'leaf', 'bee'], 'corner_leaf', 'solid', false],
+
+  // C. Tiệm Bánh ngọt & Trái cây cười (6 mẫu)
+  ['c2_bake_straw', 'cute_bakery', 'Tiệm bánh Dâu sữa', 'Viền kem lượn sóng – tông dâu sữa ngọt ngào', '#e11d48', '#f59e0b', '#fff1f2', '#fecdd3', '#fffdfe', ['apple', 'heart', 'flower', 'star'], 'scallop', 'solid', false],
+  ['c2_bake_mint', 'cute_bakery', 'Kem bạc hà mát lịm', 'Xanh bạc hà pastel – hồng kem tươi dịu mắt', '#0d9488', '#ec4899', '#f0fdfa', '#99f6e4', '#fbfffe', ['balloon', 'heart', 'star', 'cloud'], 'scallop', 'solid', false],
+  ['c2_bake_butter', 'cute_bakery', 'Bánh quy vàng bơ', 'Vàng bơ ấm áp – viền ruy-băng dễ thương', '#b45309', '#f43f5e', '#fffbeb', '#fde68a', '#fffef9', ['cheese', 'star', 'heart', 'bee'], 'corner_ribbon', 'solid', false],
+  ['c2_bake_cupcake', 'cute_bakery', 'Tiệc bánh Cupcake', 'Hồng phấn – tím kem pastel lung linh', '#c026d3', '#f472b6', '#fdf4ff', '#f5d0fe', '#fffdff', ['balloon', 'heart', 'flower', 'star'], 'cloud_puff', 'solid', false],
+  ['c2_bake_fruit', 'cute_bakery', 'Vườn trái cây cười', 'Cam tươi – xanh lá non tràn đầy năng lượng', '#ea580c', '#16a34a', '#fff7ed', '#fed7aa', '#fffefb', ['apple', 'carrot', 'leaf', 'sun'], 'zigzag', 'solid', false],
+  ['c2_bake_candy', 'cute_bakery', 'Kẹo mút sắc màu', 'Xanh trời – hồng kẹo ngọt tươi vui lớp 2', '#0284c7', '#ec4899', '#f0f9ff', '#fbcfe8', '#ffffff', ['balloon', 'star', 'heart', 'flower'], 'balloon_chain', 'solid', false],
+
+  // D. Sổ tay Bút sáp & Góc vẽ của bé (6 mẫu)
+  ['c2_cray_pencil', 'cute_crayon', 'Sổ tay Bút sáp màu', 'Viền vẽ tay bút sáp – cam vàng tươi sáng', '#ea580c', '#2563eb', '#fff7ed', '#fef08a', '#ffffff', ['pencil', 'star', 'book', 'balloon'], 'corner_pencil', 'dashed', false],
+  ['c2_cray_tape', 'cute_crayon', 'Băng dính họa tiết tim', 'Khung dán băng dính dễ thương – hồng xanh học trò', '#db2777', '#0284c7', '#fdf2f8', '#dbeafe', '#ffffff', ['heart', 'pencil', 'star', 'flower'], 'stitch', 'dashed', false],
+  ['c2_cray_sketch', 'cute_crayon', 'Góc vẽ của bé', 'Nét vẽ tay mộc mạc – xanh lá & vàng chanh', '#16a34a', '#ca8a04', '#f0fdf4', '#fef9c3', '#ffffff', ['pencil', 'flower', 'sun', 'cloud'], 'sketch_hand', 'dashed', false],
+  ['c2_cray_note', 'cute_crayon', 'Vở học sinh lớp 2', 'Xanh mực tươi – viền sổ kẻ ô thân thuộc', '#1d4ed8', '#f59e0b', '#eff6ff', '#dbeafe', '#ffffff', ['book', 'pencil', 'star', 'apple'], 'classic_notebook', 'solid', false],
+  ['c2_cray_star', 'cute_crayon', 'Sổ khen thưởng 10 điểm', 'Vàng sao – đỏ cờ thi đua rực rỡ mà dịu mắt', '#dc2626', '#eab308', '#fef2f2', '#fef08a', '#ffffff', ['star', 'balloon', 'heart', 'book'], 'bunting_flags', 'solid', false],
+  ['c2_cray_rainbow', 'cute_crayon', 'Hộp bút sáp cầu vồng', 'Tím xanh vui nhộn – nét đứt mềm mại cho bé', '#7c3aed', '#0d9488', '#f5f3ff', '#ccfbf1', '#ffffff', ['pencil', 'star', 'cloud', 'flower'], 'dash_dot', 'dashed', false],
+
   // 1. Thiên nhiên & Bốn mùa (10)
   ['nat_spring', 'nature', 'Mùa xuân hoa đào', 'Hồng đào dịu nhẹ – lá non tươi mát', '#db2777', '#16a34a', '#fdf2f8', '#fbcfe8', '#fffbfd', ['flower', 'leaf', 'bee', 'sun'], 'spring_wreath', 'solid', false],
   ['nat_summer', 'nature', 'Mùa hạ nắng vàng', 'Vàng nắng rực rỡ – xanh trời trong veo', '#d97706', '#0284c7', '#fef9c3', '#fde68a', '#fffef7', ['sun', 'cloud', 'flower', 'kite'], 'wave', 'solid', false],

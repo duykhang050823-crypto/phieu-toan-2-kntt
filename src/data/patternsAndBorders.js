@@ -15,7 +15,8 @@ const patCss = (w, h, body) => ({
 // A. 50 HỌA TIẾT NỀN LẶP LẠI (5 NHÓM × 10 MẪU) + 'none'
 // ============================================================================
 export const PATTERN_CATEGORIES = [
-  { id: 'all', label: 'Tất cả (50)' },
+  { id: 'all', label: 'Tất cả (60)' },
+  { id: 'grade2_cute', label: 'Lớp 2 Cute (10)' },
   { id: 'study', label: 'Giấy vở' },
   { id: 'geo', label: 'Hình học' },
   { id: 'nature', label: 'Thiên nhiên' },
@@ -25,6 +26,18 @@ export const PATTERN_CATEGORIES = [
 
 // [id, cat, name, w, h, svgBody]
 const RAW_PATTERNS = [
+  // 0. 10 Kiểu Nền phiếu dễ thương Lớp 2 (độ mờ siêu nhẹ, không che chữ bài tập)
+  ['g2_white', 'grade2_cute', 'Giấy trắng tinh (Mặc định)', 32, 32, ''],
+  ['g2_pastel_dots', 'grade2_cute', 'Chấm bi Pastel siêu mờ', 30, 30, "<circle cx='8' cy='8' r='2.1' fill='#f9a8d4' opacity='0.32'/><circle cx='23' cy='23' r='2.1' fill='#93c5fd' opacity='0.32'/><circle cx='23' cy='8' r='1.6' fill='#fde047' opacity='0.35'/>"],
+  ['g2_oly4_soft', 'grade2_cute', 'Ô ly 4 ô tập viết siêu mảnh', 48, 48, "<path d='M12 0v48M24 0v48M36 0v48M0 12h48M0 24h48M0 36h48' stroke='#93c5fd' stroke-width='0.5' opacity='0.35'/><path d='M48 0v48M0 48h48' stroke='#60a5fa' stroke-width='0.9' opacity='0.45'/>"],
+  ['g2_lined_soft', 'grade2_cute', 'Kẻ ngang vở học sinh dịu mắt', 40, 28, "<path d='M0 27.5h40' stroke='#94a3b8' stroke-width='0.8' opacity='0.38'/>"],
+  ['g2_gingham', 'grade2_cute', 'Kẻ caro Gingham pastel nhạt', 32, 32, "<rect width='16' height='32' fill='#fbcfe8' opacity='0.14'/><rect width='32' height='16' fill='#bae6fd' opacity='0.14'/>"],
+  ['g2_clouds_top', 'grade2_cute', 'Đám mây nhỏ bay lơ lửng mờ', 96, 72, "<path d='M20 30a7 7 0 0 1 0-14 9 9 0 0 1 18-1 6.5 6.5 0 0 1 1 15z' fill='#bae6fd' opacity='0.32'/><path d='M64 56a5.5 5.5 0 0 1 0-11 7 7 0 0 1 14-1 5 5 0 0 1 1 12z' fill='#fbcfe8' opacity='0.28'/>"],
+  ['g2_stars_hearts', 'grade2_cute', 'Ngôi sao & Trái tim li ti', 64, 64, "<path d='M14 8l1.6 3.6 3.9.4-2.9 2.6.8 3.9-3.4-2.1-3.4 2.1.8-3.9L8.5 12l3.9-.4z' fill='#fbbf24' opacity='0.3'/><path d='M46 46s-5-3.4-5-6.8a3 3 0 0 1 5-1.9 3 3 0 0 1 5 1.9c0 3.4-5 6.8-5 6.8z' fill='#fb7185' opacity='0.28'/>"],
+  ['g2_daisy_leaf', 'grade2_cute', 'Hoa cúc nhỏ & Lá non mảnh', 68, 68, "<g opacity='0.3'><circle cx='16' cy='12' r='2.8' fill='#fbcfe8'/><circle cx='20' cy='16' r='2.8' fill='#fbcfe8'/><circle cx='16' cy='20' r='2.8' fill='#fbcfe8'/><circle cx='12' cy='16' r='2.8' fill='#fbcfe8'/><circle cx='16' cy='16' r='2.4' fill='#facc15'/><path d='M44 52c0-7 5-11 11-11 0 7-4 11-11 11z' fill='#86efac'/></g>"],
+  ['g2_paws', 'grade2_cute', 'Dấu chân mèo / gấu nhỏ mờ', 60, 60, "<g fill='#fdba74' opacity='0.28'><ellipse cx='20' cy='28' rx='4.5' ry='3.4'/><circle cx='15' cy='21' r='1.9'/><circle cx='20' cy='19' r='1.9'/><circle cx='25' cy='21' r='1.9'/></g>"],
+  ['g2_bubbles_wave', 'grade2_cute', 'Sóng nước & Bong bóng xà phòng', 64, 48, "<path d='M0 36q16-6 32 0t32 0' fill='none' stroke='#7dd3fc' stroke-width='1.2' opacity='0.32'/><circle cx='18' cy='16' r='5' fill='none' stroke='#93c5fd' stroke-width='1.1' opacity='0.32'/><circle cx='48' cy='20' r='3.5' fill='none' stroke='#f9a8d4' stroke-width='1.1' opacity='0.32'/>"],
+
   // 1. Giấy vở & Học tập (10)
   ['oly', 'study', 'Ô ly 4×4 chuẩn tiểu học', 48, 48, "<path d='M12 0v48M24 0v48M36 0v48M0 12h48M0 24h48M0 36h48' stroke='#93c5fd' stroke-width='0.6' opacity='0.65'/><path d='M48 0v48M0 48h48' stroke='#3b82f6' stroke-width='1.2' opacity='0.8'/>"],
   ['oly5', 'study', 'Ô ly 5×5 kẻ vuông', 50, 50, "<path d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='#a5b4fc' stroke-width='0.55' opacity='0.6'/><path d='M50 0v50M0 50h50' stroke='#6366f1' stroke-width='1.1' opacity='0.75'/>"],

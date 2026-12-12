@@ -64,7 +64,7 @@ export function ThemeCatalogPicker({ activeThemeId, onSelectTheme }) {
     <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="font-head text-sm font-extrabold text-slate-800">
-          Chọn phong cách phiếu ({filtered.length}/100)
+          Chọn phong cách phiếu ({filtered.length}/{THEME_LIST.length})
         </div>
         {activeTheme && (
           <span

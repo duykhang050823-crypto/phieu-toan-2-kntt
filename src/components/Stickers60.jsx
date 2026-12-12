@@ -1,9 +1,11 @@
 import React from 'react'
+import { STICKER_40_CATALOG, STICKER_40_CATEGORIES, STICKER_40_DRAW } from './Stickers40Cute'
 
 const S = { strokeLinecap: 'round', strokeLinejoin: 'round' }
 
 export const STICKER_CATEGORIES = [
-  { id: 'all', label: 'Tất cả (60)' },
+  { id: 'all', label: 'Tất cả (100)' },
+  ...STICKER_40_CATEGORIES,
   { id: 'animals', label: 'Động vật' },
   { id: 'school', label: 'Học tập' },
   { id: 'nature', label: 'Thiên nhiên' },
@@ -13,6 +15,7 @@ export const STICKER_CATEGORIES = [
 ]
 
 export const STICKER_CATALOG = [
+  ...STICKER_40_CATALOG,
   // 1. Bạn nhỏ động vật (10)
   { id: 'stk_bee', name: 'Ong chăm chỉ', category: 'animals', keywords: 'ong cham chi con vat' },
   { id: 'stk_cat', name: 'Mèo con', category: 'animals', keywords: 'meo con thu cung' },
@@ -87,6 +90,7 @@ export const STICKER_CATALOG = [
 ]
 
 export const STICKER_DRAW = {
+  ...STICKER_40_DRAW,
   // === 1. BẠN NHỎ ĐỘNG VẬT ===
   stk_bee: (<g {...S}>
     <ellipse cx="24" cy="18" rx="8" ry="12" fill="#e0f2fe" stroke="#0369a1" strokeWidth="2.2" transform="rotate(-22 24 18)" />

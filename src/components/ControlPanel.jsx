@@ -525,7 +525,7 @@ export default function ControlPanel({
               {elemSubTab === 'stickers' && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="font-head text-sm font-extrabold text-slate-800">60 Sticker SVG Lớp 2</span>
+                    <span className="font-head text-sm font-extrabold text-slate-800">100 Sticker SVG Lớp 2</span>
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
                       {filteredStickers.length} mẫu
                     </span>
