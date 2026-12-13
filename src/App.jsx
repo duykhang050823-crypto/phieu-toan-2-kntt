@@ -167,6 +167,9 @@ export default function App() {
   const overRef = useRef(false)
   const dragId = useRef(null)
   const scroller = useRef(null)
+  const zoomWrapRef = useRef(null)
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
   const pageRefs = useRef({})
   const exportRef = useRef(null)
   const variantRef = useRef(null)
@@ -748,12 +751,33 @@ export default function App() {
     })
   }, [resolvedPages])
 
+  // Tự động đưa tỉ lệ zoom về 100% và bật chế độ xuất sạch khi in (kể cả khi người dùng bấm Ctrl+P trực tiếp)
+  useEffect(() => {
+    const onBeforePrint = () => {
+      setSelected(null)
+      if (zoomWrapRef.current) zoomWrapRef.current.style.zoom = '1'
+      document.querySelectorAll('.sheet').forEach((el) => el.classList.add('export-clean'))
+    }
+    const onAfterPrint = () => {
+      if (zoomWrapRef.current) zoomWrapRef.current.style.zoom = String(zoomRef.current)
+      document.querySelectorAll('.sheet').forEach((el) => el.classList.remove('export-clean'))
+    }
+    window.addEventListener('beforeprint', onBeforePrint)
+    window.addEventListener('afterprint', onAfterPrint)
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint)
+      window.removeEventListener('afterprint', onAfterPrint)
+    }
+  }, [setSelected])
+
   const handlePrintPdf = () => {
     setExportOpen(false)
     setSelected(null)
+    if (zoomWrapRef.current) zoomWrapRef.current.style.zoom = '1'
     const sheets = Array.from(document.querySelectorAll('.sheet'))
     sheets.forEach((el) => el.classList.add('export-clean'))
     const cleanup = () => {
+      if (zoomWrapRef.current) zoomWrapRef.current.style.zoom = String(zoomRef.current)
       sheets.forEach((el) => el.classList.remove('export-clean'))
       window.removeEventListener('afterprint', cleanup)
     }
@@ -761,7 +785,7 @@ export default function App() {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         window.print()
-        setTimeout(cleanup, 1200)
+        setTimeout(cleanup, 1500)
       })
     })
   }
@@ -1205,7 +1229,7 @@ export default function App() {
         {/* Vùng làm việc Studio Đa trang (Multi-page Document Canvas) */}
         <div ref={scroller} onMouseDown={() => { if (!isJustDragged()) setSelected(null) }} className="preview-scroll studio-canvas min-h-0 flex-1 overflow-auto p-8 pb-24">
           <ErrorBoundary zone="Khung thiết kế phiếu A4" onRecover={() => setSelected(null)}>
-            <div className="zoom-wrap mx-auto w-fit" style={{ zoom }}>
+            <div ref={zoomWrapRef} className="zoom-wrap mx-auto w-fit" style={{ zoom }}>
               {resolvedPages.map((pg, idx) => (
                 <SheetPreview
                   key={pg.id}
