@@ -705,6 +705,7 @@ export default function SheetPreview({
                 )
               }}
               onGuides={setGuides}
+              onUpdateItem={(patch, key) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), key)}
               onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
               onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}
               onDuplicate={() => onDuplicateTarget?.({ id: item.id, kind: 'canvas', pageId: page.id })}
@@ -713,7 +714,8 @@ export default function SheetPreview({
               <CanvasItemContent
                 item={item}
                 lineArt={lineArt}
-                onUpdate={(patch) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }))}
+                show={!!ctx.show}
+                onUpdate={(patch, key) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), key)}
               />
             </CanvasBox>
           ))}
