@@ -363,7 +363,13 @@ export function ProbabilityBoxBlock({ b, upd, show, lineArt, isTargetSelected, s
             </g>
           ))}
         </svg>
-        <span className="text-[0.75em] font-bold text-slate-600">Hộp có 3 bi đỏ, 2 bi xanh</span>
+        <span className="text-[0.75em] font-bold text-slate-600">
+          {b.boxLabel || (() => {
+            const counts = new Map()
+            balls.forEach((bl) => counts.set(bl.label, (counts.get(bl.label) || 0) + 1))
+            return `Hộp có ${[...counts.entries()].map(([lb, c]) => `${c} bi ${lb}`).join(', ')}`
+          })()}
+        </span>
       </div>
 
       {/* 3 câu nhận định */}

@@ -4,7 +4,7 @@ import { THEMES } from '../lib/themes'
 import { deleteTemplateDb, listTemplates, migrateLegacyTemplates, putTemplate } from '../lib/templateDb'
 
 const LIMIT = 100
-const KEY_DRAFTS = 'ptt2:drafts'
+const KEY_DRAFTS = 'ptt2:drafts:v2'
 const KEY_LAST = 'ptt2:last'
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }

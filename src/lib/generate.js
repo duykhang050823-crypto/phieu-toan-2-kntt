@@ -4,6 +4,7 @@ import { THEMES } from './themes'
 import { uid } from './id'
 import { lessonByNo } from '../data/curriculum'
 import { CURATED } from '../data/curated'
+import { buildDifferentiatedBlocks } from './goalGenerators'
 
 export { uid }
 
@@ -109,7 +110,7 @@ export const wordBlock = (w) => block('word', 'Giải bài toán', { sumLines: 3
 
 /* ---------- 6 DẠNG BÀI TẬP SINH ĐỘNG MỚI ---------- */
 export const chainBlock = (style = 'train', start = '18', steps = [{ op: '+ 7' }, { op: '− 9' }, { op: '+ 14' }], prompt) =>
-  block('chain', prompt || 'Tính nhẩm rồi điền số thích hợp vào dấu ?', { style, start: String(start), steps })
+  block('chain', prompt || 'Tính nhẩm rồi điền số thích hợp vào dấu ?', { chainStyle: style, start: String(start), steps })
 
 export const mazeBlock = (opts = {}) => block('maze', opts.prompt || 'Mê cung toán học: Tô màu đường đi theo các ô có số tròn chục', {
   mazeTheme: opts.mazeTheme || 'mouse',
@@ -565,54 +566,16 @@ function makeDynamicMeasure(rng, unit) {
   return measureBlock({ items })
 }
 
-export function generateBlocks(kind, goal, seed) {
-  const rng = makeRng(seed)
-  const p = P[kind] || P.add20
-  const vert = p.vertical && p.max >= 50
+const GOAL_HELPERS = {
+  eqItem, eq2Item, cellsItem, splitItem, countItem, groupsItem,
+  fill, vertical, compare, truefalse, match, wordBlock, makeWord, solidMatch, makeDynamicMeasure,
+}
 
-  // Các chuyên đề đặc thù: Thời gian, Hình phẳng, Hình khối, Thống kê & Xác suất
-  if (p.special === 'time') {
-    const mcq = makeShuffledMcq(rng, rng.pick(TIME_MCQS))
-    if (goal === 'kp') return [coreFill(rng, p, 4, 'Điền số thích hợp (Ngày – giờ – phút)'), mcq, autoWord(rng, P.add20, true)]
-    if (goal === 'hd') return [coreFill(rng, p, 4, 'Số ?'), matchBlock(rng, p), mcq]
-    return [coreFill(rng, p, 4, 'Số ? (Xem giờ & ngày tháng)'), matchBlock(rng, p), mcq, autoWord(rng, P.addsub20)]
-  }
-  if (p.special === 'shape2d') {
-    const mcq = makeShuffledMcq(rng, rng.pick(SHAPE2D_MCQS))
-    const meas = makeDynamicMeasure(rng, 'cm')
-    if (goal === 'kp') return [meas, coreFill(rng, p, 3, 'Tính độ dài đường gấp khúc'), mcq]
-    if (goal === 'hd') return [coreFill(rng, p, 4, 'Tính độ dài đường gấp khúc (Số ?)'), meas, mcq]
-    return [coreFill(rng, p, 4, 'Tính độ dài đường gấp khúc (Số ?)'), meas, mcq, autoWord(rng, p)]
-  }
-  if (p.special === 'solid') {
-    const mcq = makeShuffledMcq(rng, rng.pick(SOLID_MCQS))
-    if (goal === 'kp') return [coreFill(rng, p, 4, 'Đếm số hình khối'), solidMatch(rng), mcq]
-    if (goal === 'hd') return [solidMatch(rng), coreFill(rng, p, 4, 'Đếm số hình khối rồi điền số'), mcq]
-    return [coreFill(rng, p, 4, 'Đếm số hình khối rồi điền số'), solidMatch(rng), mcq, compareBlock(rng, P.add20, 4)]
-  }
-  if (p.special === 'stats') {
-    const mcq = makeShuffledMcq(rng, rng.pick(STATS_MCQS), 'Chọn khả năng xảy ra (Chắc chắn / Có thể / Không thể)')
-    if (goal === 'kp') return [coreFill(rng, p, 4), mcq, autoWord(rng, P.add20, true)]
-    if (goal === 'hd') return [coreFill(rng, p, 4), mcq, compareBlock(rng, P.add20, 4)]
-    return [coreFill(rng, p, 4), mcq, tfBlock(rng, P.add20, 3), autoWord(rng, P.moreless)]
-  }
-
-  // Các bài đo lường kg / lít: kèm hình vẽ cân đĩa / bình lít động
-  if (p.unit === 'kg' || p.unit === 'l') {
-    const meas = makeDynamicMeasure(rng, p.unit)
-    if (goal === 'kp') return [meas, coreFill(rng, p, 4, 'Tính (Số ?)'), autoWord(rng, p, true)]
-    if (goal === 'hd') return [meas, coreFill(rng, p, 6, 'Số ?'), compareBlock(rng, p, 4)]
-    return [meas, coreFill(rng, p, 6, 'Số ?'), compareBlock(rng, p, 4), autoWord(rng, p)]
-  }
-
-  if (goal === 'kp') return [visualFill(rng, p), coreFill(rng, p, 4, 'Tính nhẩm (Số ?)'), autoWord(rng, p, true)]
-  if (goal === 'hd') return [coreFill(rng, p, 6, 'Số ?'), matchBlock(rng, p), compareBlock(rng, p, 4), vert ? tfBlock(rng, p, 3) : null].filter(Boolean)
-  const out = [coreFill(rng, p, 6, 'Số ?')]
-  if (vert) out.push(verticalBlock(rng, p, 4))
-  out.push(compareBlock(rng, p, 4))
-  if (!vert) out.push(tfBlock(rng, p, 3))
-  out.push(autoWord(rng, p))
-  return out
+export function generateBlocks(kindOrLesson, goal, seed) {
+  const lesson = typeof kindOrLesson === 'object' && kindOrLesson
+    ? kindOrLesson
+    : { no: 0, kind: kindOrLesson || 'add20', title: '' }
+  return buildDifferentiatedBlocks(lesson, goal || 'lt', seed, GOAL_HELPERS)
 }
 
 export const defaultMeta = () => ({
@@ -655,7 +618,7 @@ export function generateSheet(lessonNo, goal, base = {}, seed = 7) {
   // khi người dùng bấm "Sinh đề số liệu mới" (seed !== 7), luôn sinh bộ số liệu mới cho 100% cả 75 bài.
   const rawBlocks = curated && seed === 7
     ? curated(goal)
-    : generateBlocks(lesson.kind, goal, seed * 977 + lessonNo * 31 + goal.charCodeAt(0))
+    : generateBlocks(lesson, goal, seed * 977 + lessonNo * 31 + goal.charCodeAt(0))
   const blocks = [...rawBlocks, footerBlock(base.praise || '', base.stars || 0)]
   const meta = { ...defaultMeta(), ...base, lessonNo, goal, seed, kind: lesson.kind }
   return {

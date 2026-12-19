@@ -15,7 +15,7 @@ const CHAIN_STYLES = [
 ]
 
 export function ChainBlock({ b, upd, show, lineArt, isTargetSelected, selectTarget }) {
-  const style = b.style || 'train'
+  const style = b.chainStyle || (typeof b.style === 'string' ? b.style : 'train')
   const vals = [evalExpr(b.start)]
   for (const st of b.steps || []) {
     const prev = vals[vals.length - 1]
@@ -95,7 +95,7 @@ export function ChainBlock({ b, upd, show, lineArt, isTargetSelected, selectTarg
       <div className="no-print mb-1.5 flex items-center gap-1" style={{ fontSize: '12px' }}>
         <span className="font-bold text-slate-500">Hình dạng:</span>
         {CHAIN_STYLES.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => upd((x) => ({ ...x, style: k }))}
+          <button key={k} type="button" onClick={() => upd((x) => ({ ...x, chainStyle: k }))}
             className={`cursor-pointer rounded-md border px-2 py-0.5 font-bold ${style === k ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>
             {l}
           </button>

@@ -133,30 +133,50 @@ function FillItem({ it, set }) {
 const WIDTHS = { eq: '31%', eq2: '48%', count: '100%', groups: '100%', cells: '100%', split: 'auto' }
 
 function FillBlock({ b, setItem }) {
-  const { zoom, moveMode, isTargetSelected, selectTarget } = useC()
+  const { zoom, moveMode, lineArt, isTargetSelected, selectTarget } = useC()
   return (
-    <div className="flex flex-wrap items-center gap-x-[1.2em] gap-y-[0.9em]">
-      {(b.items || []).map((it, i) => {
-        const isSel = isTargetSelected?.('subItem', b.id, i)
-        return (
-          <Movable
-            key={i}
-            pos={it.pos}
-            onMove={(pos) => setItem(i, { pos })}
-            zoom={zoom}
-            moveMode={moveMode}
-            style={{ width: WIDTHS[it.k] }}
-            className={`sel-item min-w-0 px-1 py-0.5 ${isSel ? 'is-sel' : ''}`}
-          >
-            <div
-              data-sub-item={`${b.id}:${i}`}
-              onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép tính / Ý #${i + 1}` })}
+    <div>
+      {b.guide && (
+        <div
+          className="mb-[0.65em] rounded-xl border-2 border-dashed px-[0.75em] py-[0.45em] text-[0.9em]"
+          style={{
+            borderColor: lineArt ? '#111' : 'var(--accent)',
+            background: lineArt ? '#fff' : 'var(--soft)',
+          }}
+        >
+          <div className="mb-0.5 flex items-center gap-1.5 font-head font-extrabold" style={{ color: lineArt ? '#000' : 'var(--accent)' }}>
+            <span>{b.guide.title || 'Khám phá / Quan sát mẫu'}</span>
+          </div>
+          <div className="flex flex-col gap-0.5 font-semibold text-slate-800">
+            {(b.guide.lines || []).map((ln, li) => (
+              <div key={li} className="leading-snug">{ln}</div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-[1.2em] gap-y-[0.9em]">
+        {(b.items || []).map((it, i) => {
+          const isSel = isTargetSelected?.('subItem', b.id, i)
+          return (
+            <Movable
+              key={i}
+              pos={it.pos}
+              onMove={(pos) => setItem(i, { pos })}
+              zoom={zoom}
+              moveMode={moveMode}
+              style={{ width: WIDTHS[it.k] }}
+              className={`sel-item min-w-0 px-1 py-0.5 ${isSel ? 'is-sel' : ''}`}
             >
-              <FillItem it={it} set={(p) => setItem(i, p)} />
-            </div>
-          </Movable>
-        )
-      })}
+              <div
+                data-sub-item={`${b.id}:${i}`}
+                onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Phép tính / Ý #${i + 1}` })}
+              >
+                <FillItem it={it} set={(p) => setItem(i, p)} />
+              </div>
+            </Movable>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -268,7 +288,7 @@ function TrueFalseBlock({ b, setItem }) {
       {(b.items || []).map((it, i) => {
         const [lhs, rhs] = String(it.text).split('=')
         const l = rhs !== undefined ? evalExpr(lhs) : null, r = rhs !== undefined ? evalExpr(rhs) : null
-        const auto = l != null && r != null
+        const auto = typeof it.v !== 'boolean' && l != null && r != null
         const val = auto ? l === r : it.v
         const isSel = isTargetSelected?.('subItem', b.id, i)
         return (
@@ -293,6 +313,9 @@ function TrueFalseBlock({ b, setItem }) {
 }
 
 function answerMap(b) {
+  if (b.useExplicitMap) {
+    return (b.left || []).map((_, i) => b.map?.[i] ?? i)
+  }
   return (b.left || []).map((l, i) => {
     const v = evalExpr(l.label)
     if (v != null) { const j = (b.right || []).findIndex((r) => evalExpr(r.label) === v); if (j >= 0) return j }
